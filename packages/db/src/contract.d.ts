@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'8f553b5e33b5c1ed83e19b140ff3ea0efe71c80c2e742b982c83c41dbe76d781'>;
+  StorageHashBase<'46c74879750d588c81439d64e399ee76661629fd2dd99499f95c062e96a68dd4'>;
 export type ExecutionHash =
-  ExecutionHashBase<'c9d21dc08aefbcaffa680670e308926db4fa7b7318ee1f77fe9dd1c5a5ff5606'>;
+  ExecutionHashBase<'b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -358,9 +358,10 @@ export namespace Models {
     suggestNewServices: FieldOutputTypes['public']['Household']['suggestNewServices'];
     updatedAt: FieldOutputTypes['public']['Household']['updatedAt'];
     members: public_HouseholdMember[];
+    planItems: public_WatchPlanItem[];
     services: public_Service[];
     shows: public_WatchlistShow[];
-    readonly [RelationKeys]?: 'members' | 'services' | 'shows';
+    readonly [RelationKeys]?: 'members' | 'planItems' | 'services' | 'shows';
   };
   export type public_HouseholdMember = {
     displayName: FieldOutputTypes['public']['HouseholdMember']['displayName'];
@@ -389,6 +390,17 @@ export namespace Models {
     household: public_Household;
     readonly [RelationKeys]?: 'household';
   };
+  export type public_WatchPlanItem = {
+    createdAt: FieldOutputTypes['public']['WatchPlanItem']['createdAt'];
+    householdId: FieldOutputTypes['public']['WatchPlanItem']['householdId'];
+    id: FieldOutputTypes['public']['WatchPlanItem']['id'];
+    month: FieldOutputTypes['public']['WatchPlanItem']['month'];
+    showId: FieldOutputTypes['public']['WatchPlanItem']['showId'];
+    updatedAt: FieldOutputTypes['public']['WatchPlanItem']['updatedAt'];
+    household: public_Household;
+    show: public_WatchlistShow;
+    readonly [RelationKeys]?: 'household' | 'show';
+  };
   export type public_WatchlistShow = {
     addedByUserId: FieldOutputTypes['public']['WatchlistShow']['addedByUserId'];
     createdAt: FieldOutputTypes['public']['WatchlistShow']['createdAt'];
@@ -405,7 +417,8 @@ export namespace Models {
     watched: FieldOutputTypes['public']['WatchlistShow']['watched'];
     year: FieldOutputTypes['public']['WatchlistShow']['year'];
     household: public_Household;
-    readonly [RelationKeys]?: 'household';
+    planItem: public_WatchPlanItem | null;
+    readonly [RelationKeys]?: 'household' | 'planItem';
   };
 }
 
@@ -414,6 +427,7 @@ export declare const models: {
     Household: Models.public_Household;
     HouseholdMember: Models.public_HouseholdMember;
     Service: Models.public_Service;
+    WatchPlanItem: Models.public_WatchPlanItem;
     WatchlistShow: Models.public_WatchlistShow;
   };
 };
@@ -882,6 +896,95 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly WatchPlanItem: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly householdId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly month: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly showId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['showId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'WatchPlanItem_householdId_idx_fb33d798';
+                  readonly prefix: 'WatchPlanItem_householdId_idx';
+                  readonly columns: readonly ['householdId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'WatchPlanItem_householdId_month_idx_c95cbfbe';
+                  readonly prefix: 'WatchPlanItem_householdId_month_idx';
+                  readonly columns: readonly ['householdId', 'month'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WatchPlanItem';
+                    readonly columns: readonly ['householdId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Household';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WatchPlanItem';
+                    readonly columns: readonly ['showId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'WatchlistShow';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly MediaType: {
@@ -913,6 +1016,10 @@ type ContractBase = Omit<
       readonly model: 'HouseholdMember';
     };
     readonly Service: { readonly namespace: 'public' & NamespaceId; readonly model: 'Service' };
+    readonly WatchPlanItem: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WatchPlanItem';
+    };
     readonly WatchlistShow: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'WatchlistShow';
@@ -992,6 +1099,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'HouseholdMember';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['householdId'];
+                };
+              };
+              readonly planItems: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WatchPlanItem';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -1282,6 +1400,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly planItem: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WatchPlanItem';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['showId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'WatchlistShow';
@@ -1301,6 +1431,80 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly watched: { readonly column: 'watched' };
                 readonly year: { readonly column: 'year' };
+              };
+            };
+          };
+          readonly WatchPlanItem: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly householdId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly month: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly showId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly household: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Household';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['householdId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly show: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WatchlistShow';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['showId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'WatchPlanItem';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly householdId: { readonly column: 'householdId' };
+                readonly id: { readonly column: 'id' };
+                readonly month: { readonly column: 'month' };
+                readonly showId: { readonly column: 'showId' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -1446,6 +1650,35 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Service';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'WatchPlanItem';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'WatchPlanItem';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

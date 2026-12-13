@@ -16,6 +16,10 @@
       "model": "Service",
       "namespace": "public"
     },
+    "WatchPlanItem": {
+      "model": "WatchPlanItem",
+      "namespace": "public"
+    },
     "WatchlistShow": {
       "model": "WatchlistShow",
       "namespace": "public"
@@ -189,6 +193,21 @@
                 },
                 "to": {
                   "model": "HouseholdMember",
+                  "namespace": "public"
+                }
+              },
+              "planItems": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "householdId"
+                  ]
+                },
+                "to": {
+                  "model": "WatchPlanItem",
                   "namespace": "public"
                 }
               },
@@ -536,6 +555,116 @@
               "table": "Service"
             }
           },
+          "WatchPlanItem": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "householdId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "month": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "showId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "household": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "householdId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Household",
+                  "namespace": "public"
+                }
+              },
+              "show": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "showId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "WatchlistShow",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "householdId": {
+                  "column": "householdId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "month": {
+                  "column": "month"
+                },
+                "showId": {
+                  "column": "showId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "WatchPlanItem"
+            }
+          },
           "WatchlistShow": {
             "fields": {
               "addedByUserId": {
@@ -669,6 +798,22 @@
                 },
                 "to": {
                   "model": "Household",
+                  "namespace": "public"
+                }
+              },
+              "planItem": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "showId"
+                  ]
+                },
+                "to": {
+                  "model": "WatchPlanItem",
                   "namespace": "public"
                 }
               }
@@ -1122,6 +1267,129 @@
                 }
               ]
             },
+            "WatchPlanItem": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "householdId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "month": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "showId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "WatchPlanItem_householdId_idx_fb33d798"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "householdId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "WatchPlanItem"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Household"
+                  }
+                },
+                {
+                  "index": {
+                    "unique": [
+                      "showId"
+                    ]
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "showId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "WatchPlanItem"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "WatchlistShow"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "householdId"
+                  ],
+                  "name": "WatchPlanItem_householdId_idx_fb33d798",
+                  "prefix": "WatchPlanItem_householdId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "householdId",
+                    "month"
+                  ],
+                  "name": "WatchPlanItem_householdId_month_idx_c95cbfbe",
+                  "prefix": "WatchPlanItem_householdId_month_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "showId"
+                  ]
+                }
+              ]
+            },
             "WatchlistShow": {
               "checks": [
                 {
@@ -1323,10 +1591,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "8f553b5e33b5c1ed83e19b140ff3ea0efe71c80c2e742b982c83c41dbe76d781"
+    "storageHash": "46c74879750d588c81439d64e399ee76661629fd2dd99499f95c062e96a68dd4"
   },
   "execution": {
-    "executionHash": "c9d21dc08aefbcaffa680670e308926db4fa7b7318ee1f77fe9dd1c5a5ff5606",
+    "executionHash": "b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af",
     "mutations": {
       "defaults": [
         {
@@ -1409,6 +1677,41 @@
           },
           "ref": {
             "entry": "Service",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "WatchPlanItem",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "WatchPlanItem",
             "field": "updatedAt",
             "namespace": "public"
           }

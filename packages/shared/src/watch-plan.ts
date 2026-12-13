@@ -1,0 +1,65 @@
+import { z } from 'zod';
+import { RotationEntrySchema } from './rotation.ts';
+import { ServiceSchema } from './services.ts';
+import { WatchlistShowSchema } from './watchlist.ts';
+
+/**
+ * The watch plan: watchlist titles scheduled month by month, so each month has only the
+ * services its titles need, plus the services the household keeps every month.
+ */
+
+/** A calendar month, YYYY-MM. */
+export const MonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Expected YYYY-MM');
+export type Month = z.infer<typeof MonthSchema>;
+
+export const WatchPlanMonthSchema = z.object({
+  month: MonthSchema,
+  /** Titles scheduled for the month. */
+  shows: WatchlistShowSchema.array(),
+  /** Its services: in the plan (keep, resume, subscribe) and changes from the month before. */
+  entries: RotationEntrySchema.array(),
+  /** Scheduled titles no service in the plan can carry. */
+  uncovered: WatchlistShowSchema.array(),
+  costCents: z.number().int(),
+  /** What keeping every service would cost that month. */
+  keepAllCents: z.number().int(),
+  savingsCents: z.number().int(),
+});
+export type WatchPlanMonth = z.infer<typeof WatchPlanMonthSchema>;
+
+export const WatchPlanSchema = z.object({
+  months: WatchPlanMonthSchema.array(),
+  /** Unwatched titles not scheduled for any month shown. */
+  unscheduled: WatchlistShowSchema.array(),
+  /** Services kept every month (always keep). */
+  everyMonth: ServiceSchema.array(),
+  totalCents: z.number().int(),
+  keepAllTotalCents: z.number().int(),
+  savingsCents: z.number().int(),
+});
+export type WatchPlan = z.infer<typeof WatchPlanSchema>;
+
+export const WatchPlanQuerySchema = z.object({
+  months: z.coerce.number().int().min(1).max(12).default(4),
+});
+
+/** Put a title in a month, or take it out of the plan (null). */
+export const ScheduleTitleSchema = z.object({
+  showId: z.number().int().positive(),
+  month: MonthSchema.nullable(),
+});
+export type ScheduleTitle = z.infer<typeof ScheduleTitleSchema>;
+
+/** The `count` months from `start` (YYYY-MM), in order. */
+export function monthsFrom(start: Month, count: number): Month[] {
+  const [year, month] = start.split('-').map(Number);
+  return Array.from({ length: count }, (_, i) => {
+    const index = (year ?? 0) * 12 + (month ?? 1) - 1 + i;
+    return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+  });
+}
+
+/** This month, YYYY-MM (UTC). */
+export function currentMonth(now: Date = new Date()): Month {
+  return now.toISOString().slice(0, 7);
+}

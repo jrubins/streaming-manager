@@ -1,0 +1,214 @@
+import type { Db } from '@app/db';
+import {
+  currentMonth,
+  monthsFrom,
+  optimizePlan,
+  type Month,
+  type RotationEntry,
+  type RotationState,
+  type ScheduleTitle,
+  type WatchlistShow,
+  type WatchPlan,
+  type WatchPlanMonth,
+} from '@app/shared';
+import { notFound } from '../../lib/http-error.ts';
+import type { HouseholdService } from '../household/household.service.ts';
+import { splitNeeds, type PlanInputs, type RotationService } from '../rotation/rotation.service.ts';
+
+/** Auto-place puts at most this many titles in a month. */
+const TITLES_PER_MONTH = 5;
+
+const IN_PLAN: ReadonlySet<RotationState> = new Set(['keep', 'resume', 'subscribe']);
+
+/**
+ * The watch plan: watchlist titles scheduled month by month. Each month is planned like the
+ * rotation plan, but only for the titles scheduled in it (plus needed channels and services
+ * kept every month), so a service is only paid for in the months its titles are watched.
+ */
+export function createWatchPlanService(
+  db: Db,
+  households: HouseholdService,
+  rotation: RotationService,
+) {
+  const Items = db.orm.public.WatchPlanItem;
+  const Shows = db.orm.public.WatchlistShow;
+
+  async function placements(householdId: number): Promise<Map<number, Month>> {
+    const items = await Items.where({ householdId }).limit(1000).all();
+    return new Map(items.map((item) => [item.showId, item.month]));
+  }
+
+  /** One month's plan for the given titles. */
+  function planMonth(inputs: PlanInputs, shows: readonly WatchlistShow[]) {
+    const { subscriptions, offerings, channelNeeds, preferences } = inputs;
+    return splitNeeds(
+      optimizePlan({
+        subscriptions,
+        offerings,
+        shows: [...shows, ...channelNeeds],
+        preferences,
+      }),
+    );
+  }
+
+  function build(inputs: PlanInputs, placed: Map<number, Month>, months: Month[]): WatchPlan {
+    const first = months[0] ?? currentMonth();
+    const unwatched = inputs.shows.filter((show) => !show.watched);
+    // A title left in a past month (not watched yet) carries over into this month.
+    const monthOf = (show: WatchlistShow) => {
+      const month = placed.get(show.id);
+      return month === undefined ? null : month < first ? first : month;
+    };
+
+    let before: ReadonlyMap<string, RotationEntry> | null = null;
+    const planned = months.map((month) => {
+      const shows = unwatched.filter((show) => monthOf(show) === month);
+      const plan = planMonth(inputs, shows);
+      const inPlan = new Set(
+        plan.entries.filter((e) => IN_PLAN.has(e.state)).map((e) => e.offering.key),
+      );
+      // After the first month, a service's change is from the month before, not from today.
+      const previous = before;
+      let entries: RotationEntry[] = plan.entries;
+      if (previous !== null) {
+        entries = plan.entries.flatMap((entry) => {
+          const state = monthState(entry, inPlan.has(entry.offering.key), previous);
+          return state === 'paused' ? [] : [{ ...entry, state }];
+        });
+        // A service the month before needed that this month's plan doesn't list at all (one
+        // the household doesn't have yet): pause it.
+        for (const [key, last] of previous) {
+          if (!entries.some((e) => e.offering.key === key)) {
+            entries.push({
+              ...last,
+              state: 'pause',
+              plan: null,
+              planChange: false,
+              plannedCostCents: null,
+              shows: [],
+              channels: [],
+            });
+          }
+        }
+      }
+      before = new Map(entries.filter((e) => IN_PLAN.has(e.state)).map((e) => [e.offering.key, e]));
+      return { month, shows, entries, uncovered: plan.uncovered, costCents: plan.plannedCostCents };
+    });
+
+    // Keeping everything: every service the household has, and every one the plan adds.
+    const prices = new Map<string, number>();
+    for (const s of inputs.subscriptions) {
+      prices.set(s.providerKey, s.perk ? s.perk.monthlyPriceCents : (s.monthlyPriceCents ?? 0));
+    }
+    for (const { entries } of planned) {
+      for (const entry of entries) {
+        if (!prices.has(entry.offering.key) && entry.plannedCostCents !== null) {
+          prices.set(entry.offering.key, entry.plannedCostCents);
+        }
+      }
+    }
+    const keepAllCents = [...prices.values()].reduce((sum, cents) => sum + cents, 0);
+
+    const result: WatchPlanMonth[] = planned.map((month) => ({
+      ...month,
+      keepAllCents,
+      savingsCents: keepAllCents - month.costCents,
+    }));
+    const totalCents = result.reduce((sum, month) => sum + month.costCents, 0);
+    return {
+      months: result,
+      unscheduled: unwatched.filter((show) => monthOf(show) === null),
+      everyMonth: inputs.subscriptions.filter((s) => s.alwaysKeep),
+      totalCents,
+      keepAllTotalCents: keepAllCents * months.length,
+      savingsCents: keepAllCents * months.length - totalCents,
+    };
+  }
+
+  async function findShow(householdId: number, showId: number) {
+    const show = await Shows.where({ id: showId, householdId }).first();
+    if (!show) throw notFound(`Title ${showId} not found`);
+    return show;
+  }
+
+  async function place(householdId: number, showId: number, month: Month | null) {
+    if (month === null) {
+      await Items.where({ showId, householdId }).delete();
+      return;
+    }
+    const existing = await Items.where({ showId, householdId }).first();
+    if (existing) await Items.where({ id: existing.id }).update({ month });
+    else await Items.create({ householdId, showId, month });
+  }
+
+  return {
+    async plan(userId: string, count: number): Promise<WatchPlan> {
+      const { id: householdId } = await households.context(userId);
+      const [inputs, placed] = await Promise.all([
+        rotation.inputs(userId),
+        placements(householdId),
+      ]);
+      return build(inputs, placed, monthsFrom(currentMonth(), count));
+    },
+
+    async schedule(userId: string, input: ScheduleTitle): Promise<ScheduleTitle> {
+      const { id: householdId } = await households.context(userId);
+      await findShow(householdId, input.showId);
+      await place(householdId, input.showId, input.month);
+      return input;
+    },
+
+    /**
+     * Places each unscheduled title in the month where it adds the least cost (the earliest
+     * on a tie), at most a few titles a month. Titles that fit nowhere stay unscheduled.
+     */
+    async autoPlace(userId: string, count: number): Promise<WatchPlan> {
+      const { id: householdId } = await households.context(userId);
+      const [inputs, placed] = await Promise.all([
+        rotation.inputs(userId),
+        placements(householdId),
+      ]);
+      const months = monthsFrom(currentMonth(), count);
+      const first = months[0] ?? currentMonth();
+      const unwatched = inputs.shows.filter((show) => !show.watched);
+      const byMonth = new Map(months.map((m) => [m, [] as WatchlistShow[]]));
+      const waiting: WatchlistShow[] = [];
+      for (const show of unwatched) {
+        const month = placed.get(show.id);
+        if (month === undefined) waiting.push(show);
+        else byMonth.get(month < first ? first : month)?.push(show);
+      }
+      const cost = (shows: readonly WatchlistShow[]) => planMonth(inputs, shows).plannedCostCents;
+
+      // Oldest additions first, so long-waiting titles get the earliest months.
+      waiting.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
+      for (const show of waiting) {
+        let best: { month: Month; added: number } | null = null;
+        for (const month of months) {
+          const shows = byMonth.get(month) ?? [];
+          if (shows.length >= TITLES_PER_MONTH) continue;
+          const added = cost([...shows, show]) - cost(shows);
+          if (!best || added < best.added) best = { month, added };
+        }
+        if (!best) break;
+        byMonth.get(best.month)?.push(show);
+        placed.set(show.id, best.month);
+        await place(householdId, show.id, best.month);
+      }
+      return build(inputs, placed, months);
+    },
+  };
+}
+
+/** A service's state in a later month, from whether it was in the month before's plan. */
+function monthState(
+  entry: RotationEntry,
+  inPlan: boolean,
+  before: ReadonlyMap<string, RotationEntry>,
+): RotationState {
+  const had = before.has(entry.offering.key);
+  if (inPlan) return had ? 'keep' : entry.service ? 'resume' : 'subscribe';
+  return had ? 'pause' : 'paused';
+}
+
+export type WatchPlanService = ReturnType<typeof createWatchPlanService>;
