@@ -1,0 +1,145 @@
+import {
+  ApiErrorSchema,
+  currentMonth,
+  monthsFrom,
+  ServiceSchema,
+  WatchlistShowSchema,
+  WatchPlanSchema,
+  type WatchPlan,
+} from '@app/shared';
+import request from 'supertest';
+import { afterAll, describe, expect, it } from 'vitest';
+import { bearer, createTestApp, uniqueUserId } from './helpers.ts';
+
+const { app, db } = createTestApp();
+
+afterAll(async () => {
+  await db.close();
+});
+
+const [thisMonth = '', nextMonth = '', thirdMonth = ''] = monthsFrom(currentMonth(), 3);
+
+async function post(auth: string, path: string, body: object) {
+  const res = await request(app).post(path).set('Authorization', auth).send(body).expect(201);
+  return res.body as unknown;
+}
+
+async function addShow(auth: string, tmdbId: number) {
+  return WatchlistShowSchema.parse(await post(auth, '/watchlist', { tmdbId, mediaType: 'tv' }));
+}
+
+async function schedule(auth: string, showId: number, month: string | null) {
+  await request(app)
+    .put('/watch-plan/items')
+    .set('Authorization', auth)
+    .send({ showId, month })
+    .expect(200);
+}
+
+async function plan(auth: string): Promise<WatchPlan> {
+  const res = await request(app).get('/watch-plan').set('Authorization', auth).expect(200);
+  return WatchPlanSchema.parse(res.body);
+}
+
+const monthOf = (p: WatchPlan, month: string) => p.months.find((m) => m.month === month);
+const entry = (p: WatchPlan, month: string, key: string) =>
+  monthOf(p, month)?.entries.find((e) => e.offering.key === key);
+
+describe('watch plan', () => {
+  it('starts with every title unscheduled, over the next 4 months', async () => {
+    const auth = await bearer(uniqueUserId());
+    const harbor = await addShow(auth, 1001);
+    const p = await plan(auth);
+    expect(p.months.map((m) => m.month)).toEqual(monthsFrom(currentMonth(), 4));
+    expect(p.unscheduled.map((s) => s.id)).toContain(harbor.id);
+    expect(p.totalCents).toBe(0);
+  });
+
+  it('plans each month for the titles scheduled in it', async () => {
+    const auth = await bearer(uniqueUserId());
+    // On Netflix; Netflix is kept now, so next month it can be paused.
+    await post(auth, '/services', { providerKey: 'netflix', planName: 'Standard with ads' });
+    const harbor = await addShow(auth, 1001);
+    const orchard = await addShow(auth, 1005); // On Apple TV.
+    await schedule(auth, harbor.id, thisMonth);
+    await schedule(auth, orchard.id, nextMonth);
+
+    const p = await plan(auth);
+    expect(monthOf(p, thisMonth)?.shows.map((s) => s.id)).toEqual([harbor.id]);
+    expect(entry(p, thisMonth, 'netflix')).toMatchObject({ state: 'keep', plannedCostCents: 899 });
+    expect(entry(p, nextMonth, 'netflix')?.state).toBe('pause');
+    expect(entry(p, nextMonth, 'apple-tv-plus')?.state).toBe('subscribe');
+    // Nothing scheduled in the third month: no Apple TV, so it's paused again.
+    expect(entry(p, thirdMonth, 'apple-tv-plus')?.state).toBe('pause');
+    expect(monthOf(p, thirdMonth)?.costCents).toBe(0);
+    expect(p.unscheduled.map((s) => s.id)).not.toContain(harbor.id);
+
+    // Keeping everything is Netflix and Apple TV every month.
+    const keepAll = 899 + 1499;
+    expect(monthOf(p, thisMonth)).toMatchObject({
+      keepAllCents: keepAll,
+      savingsCents: keepAll - 899,
+    });
+    expect(p.keepAllTotalCents).toBe(keepAll * 4);
+    expect(p.savingsCents).toBe(p.keepAllTotalCents - p.totalCents);
+
+    // Taking a title out of the plan makes it unscheduled again.
+    await schedule(auth, orchard.id, null);
+    expect((await plan(auth)).unscheduled.map((s) => s.id)).toContain(orchard.id);
+  });
+
+  it('keeps every-month services in every month', async () => {
+    const auth = await bearer(uniqueUserId());
+    const hulu = ServiceSchema.parse(await post(auth, '/services', { providerKey: 'hulu' }));
+    await request(app)
+      .patch(`/services/${hulu.id}`)
+      .set('Authorization', auth)
+      .send({ alwaysKeep: true })
+      .expect(200);
+    const p = await plan(auth);
+    expect(p.everyMonth.map((s) => s.id)).toEqual([hulu.id]);
+    for (const month of p.months) {
+      expect(month.entries.find((e) => e.offering.key === 'hulu')?.state).toMatch(/keep/);
+      expect(month.costCents).toBe(1249);
+    }
+  });
+
+  it('auto-places unscheduled titles where they add the least', async () => {
+    const auth = await bearer(uniqueUserId());
+    const harbor = await addShow(auth, 1001); // Netflix
+    const lantern = await addShow(auth, 1011); // Netflix
+    await schedule(auth, harbor.id, nextMonth);
+
+    const res = await request(app)
+      .post('/watch-plan/auto-place')
+      .set('Authorization', auth)
+      .expect(200);
+    const p = WatchPlanSchema.parse(res.body);
+    // Netflix is already planned next month, so Lantern Season joins it there for free.
+    expect(monthOf(p, nextMonth)?.shows.map((s) => s.id)).toEqual(
+      expect.arrayContaining([harbor.id, lantern.id]),
+    );
+    expect(p.unscheduled.map((s) => s.id)).not.toContain(lantern.id);
+  });
+
+  it("only schedules the household's own titles", async () => {
+    const other = await bearer(uniqueUserId());
+    const theirs = await addShow(other, 1001);
+    const res = await request(app)
+      .put('/watch-plan/items')
+      .set('Authorization', await bearer(uniqueUserId()))
+      .send({ showId: theirs.id, month: thisMonth })
+      .expect(404);
+    expect(ApiErrorSchema.parse(res.body).error.code).toBe('not_found');
+  });
+
+  it('rejects a malformed month', async () => {
+    const auth = await bearer(uniqueUserId());
+    const harbor = await addShow(auth, 1001);
+    await request(app)
+      .put('/watch-plan/items')
+      .set('Authorization', auth)
+      .send({ showId: harbor.id, month: '2026-13' })
+      .expect(400);
+  });
+});

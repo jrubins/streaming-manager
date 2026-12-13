@@ -45,6 +45,7 @@ model Household {
   members    HouseholdMember[]
   services   Service[]
   shows      WatchlistShow[]
+  planItems  WatchPlanItem[]
 }
 
 // A signed-in user's (WorkOS `sub`) membership. A user belongs to one household at a time.
@@ -102,9 +103,26 @@ model WatchlistShow {
   providersRegion      String
   providersRefreshedAt DateTime
   addedByUserId        String
+  planItem             WatchPlanItem?
   createdAt            DateTime           @default(now()) @onCreate(now())
   updatedAt            temporal.UpdatedAt
 
   @@unique([householdId, mediaType, tmdbId])
   @@index([householdId, createdAt])
+}
+
+// A watchlist title scheduled for a month of the watch plan. Unscheduled titles have none.
+model WatchPlanItem {
+  id          Int                @id @default(autoincrement())
+  householdId Int
+  household   Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  // At most one month per title.
+  showId      Int                @unique
+  show        WatchlistShow      @relation(fields: [showId], references: [id], onDelete: Cascade)
+  // YYYY-MM.
+  month       String
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([householdId, month])
 }

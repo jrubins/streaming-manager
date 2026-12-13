@@ -42,7 +42,7 @@ Copies of every credential are kept in Bitwarden (folder "Deploy tokens").
       `TF_STATE_BUCKET` = `terraform-state`, `CLOUDFLARE_ACCOUNT_ID` = your Cloudflare
       account ID.
 - [ ] **First apply**: [Actions → Infrastructure](https://github.com/jrubins/streaming-manager/actions/workflows/infra.yml)
-      → **Run workflow** on `main`. Then redeploy both Vercel projects once.
+      → **Run workflow** on `main`. It also deploys both Vercel projects.
 - [ ] **WorkOS production settings** (section 3).
 - [ ] **Claude connector**: in [claude.ai Settings → Connectors](https://claude.ai/settings/connectors),
       add a custom connector with the MCP URL (section 4). Sign in once.

@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { rotationQueryOptions } from '@/features/rotation/queries';
-import { PlanPage } from '@/pages/plan-page';
+import { watchPlanQueryOptions } from '@/features/watch-plan/queries';
+import { WatchPlanPage } from '@/pages/watch-plan-page';
 
 export const Route = createFileRoute('/')({
-  loader: ({ context }) => context.queryClient.ensureQueryData(rotationQueryOptions),
-  component: PlanPage,
+  loader: ({ context }) => context.queryClient.ensureQueryData(watchPlanQueryOptions),
+  component: WatchPlanPage,
 });

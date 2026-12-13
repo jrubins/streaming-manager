@@ -3,6 +3,9 @@ import {
   CatalogProviderSchema,
   ChannelCatalogSchema,
   CreateServiceSchema,
+  ScheduleTitleSchema,
+  WatchPlanQuerySchema,
+  WatchPlanSchema,
   HouseholdChannelsSchema,
   HouseholdMembershipsSchema,
   OffersSchema,
@@ -23,6 +26,7 @@ import { z } from 'zod';
 import type { CatalogService } from '../catalog/catalog.service.ts';
 import type { HouseholdService } from '../household/household.service.ts';
 import type { RotationService } from '../rotation/rotation.service.ts';
+import type { WatchPlanService } from '../watch-plan/watch-plan.service.ts';
 import type { StreamingServicesService } from '../streaming-services/streaming-services.service.ts';
 import type { WatchlistService } from '../watchlist/watchlist.service.ts';
 
@@ -32,6 +36,7 @@ export interface McpServices {
   streamingServices: StreamingServicesService;
   watchlist: WatchlistService;
   rotation: RotationService;
+  watchPlan: WatchPlanService;
 }
 
 function result<T extends Record<string, unknown>>(output: T) {
@@ -120,6 +125,47 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       outputSchema: HouseholdChannelsSchema,
     },
     async (input) => result(await services.households.setChannels(userId, input)),
+  );
+
+  server.registerTool(
+    'get_watch_plan',
+    {
+      title: 'Get the watch plan',
+      description:
+        'Watchlist titles scheduled month by month, with the services each month needs, what ' +
+        'each month costs, and the savings against keeping every service. Unscheduled titles ' +
+        'are listed too.',
+      inputSchema: WatchPlanQuerySchema,
+      outputSchema: WatchPlanSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ months }) => result(await services.watchPlan.plan(userId, months)),
+  );
+
+  server.registerTool(
+    'schedule_title',
+    {
+      title: 'Schedule a title',
+      description:
+        'Put a watchlist title (its id from list_watchlist) in a month of the watch plan ' +
+        '(YYYY-MM), or take it out of the plan with month null.',
+      inputSchema: ScheduleTitleSchema,
+      outputSchema: ScheduleTitleSchema,
+    },
+    async (input) => result(await services.watchPlan.schedule(userId, input)),
+  );
+
+  server.registerTool(
+    'auto_place_titles',
+    {
+      title: 'Auto-place titles',
+      description:
+        'Schedule every unscheduled title in the month where it adds the least cost, a few ' +
+        'titles a month.',
+      inputSchema: WatchPlanQuerySchema,
+      outputSchema: WatchPlanSchema,
+    },
+    async ({ months }) => result(await services.watchPlan.autoPlace(userId, months)),
   );
 
   server.registerTool(

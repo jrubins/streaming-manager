@@ -8,4 +8,5 @@ export * from './perks.ts';
 export * from './preferences.ts';
 export * from './rotation.ts';
 export * from './services.ts';
+export * from './watch-plan.ts';
 export * from './watchlist.ts';

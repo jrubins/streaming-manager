@@ -25,6 +25,8 @@ import { createRotationService } from './features/rotation/rotation.service.ts';
 import { streamingServicesRouter } from './features/streaming-services/streaming-services.routes.ts';
 import { createStreamingServicesService } from './features/streaming-services/streaming-services.service.ts';
 import { watchlistRouter } from './features/watchlist/watchlist.routes.ts';
+import { watchPlanRouter } from './features/watch-plan/watch-plan.routes.ts';
+import { createWatchPlanService } from './features/watch-plan/watch-plan.service.ts';
 import { createWatchlistService } from './features/watchlist/watchlist.service.ts';
 import { mcpHandlers, mcpMetadataRouter } from './features/mcp/mcp.routes.ts';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.ts';
@@ -95,12 +97,14 @@ export function createApp({
   const catalog = createCatalogService(tmdb, households);
   const streamingServices = createStreamingServicesService(db, households, catalog, tmdb);
   const watchlist = createWatchlistService(db, households, tmdb);
+  const rotation = createRotationService(households, catalog, streamingServices, watchlist);
   const services = {
     households,
     catalog,
     streamingServices,
     watchlist,
-    rotation: createRotationService(households, catalog, streamingServices, watchlist),
+    rotation,
+    watchPlan: createWatchPlanService(db, households, rotation),
   };
 
   app.disable('x-powered-by');
@@ -162,6 +166,7 @@ export function createApp({
   app.use('/services', streamingServicesRouter(services.streamingServices));
   app.use('/watchlist', watchlistRouter(services.watchlist));
   app.use('/rotation', rotationRouter(services.rotation));
+  app.use('/watch-plan', watchPlanRouter(services.watchPlan));
 
   app.use(notFoundHandler);
   // Reports 5xx errors to Sentry (no-op while Sentry is disabled), then our JSON error handler.

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChannelsRouteImport } from './routes/channels'
 import { Route as HouseholdRouteImport } from './routes/household'
+import { Route as PlanRouteImport } from './routes/plan'
 import { Route as PreferencesRouteImport } from './routes/preferences'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
@@ -29,6 +30,11 @@ const ChannelsRoute = ChannelsRouteImport.update({
 const HouseholdRoute = HouseholdRouteImport.update({
   id: '/household',
   path: '/household',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanRoute = PlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreferencesRoute = PreferencesRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/channels': typeof ChannelsRoute
   '/household': typeof HouseholdRoute
+  '/plan': typeof PlanRoute
   '/preferences': typeof PreferencesRoute
   '/services': typeof ServicesRoute
   '/watchlist': typeof WatchlistRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/channels': typeof ChannelsRoute
   '/household': typeof HouseholdRoute
+  '/plan': typeof PlanRoute
   '/preferences': typeof PreferencesRoute
   '/services': typeof ServicesRoute
   '/watchlist': typeof WatchlistRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/channels': typeof ChannelsRoute
   '/household': typeof HouseholdRoute
+  '/plan': typeof PlanRoute
   '/preferences': typeof PreferencesRoute
   '/services': typeof ServicesRoute
   '/watchlist': typeof WatchlistRoute
@@ -78,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/channels'
     | '/household'
+    | '/plan'
     | '/preferences'
     | '/services'
     | '/watchlist'
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/channels'
     | '/household'
+    | '/plan'
     | '/preferences'
     | '/services'
     | '/watchlist'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/channels'
     | '/household'
+    | '/plan'
     | '/preferences'
     | '/services'
     | '/watchlist'
@@ -103,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ChannelsRoute: typeof ChannelsRoute
   HouseholdRoute: typeof HouseholdRoute
+  PlanRoute: typeof PlanRoute
   PreferencesRoute: typeof PreferencesRoute
   ServicesRoute: typeof ServicesRoute
   WatchlistRoute: typeof WatchlistRoute
@@ -129,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/household'
       fullPath: '/household'
       preLoaderRoute: typeof HouseholdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan': {
+      id: '/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof PlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/preferences': {
@@ -159,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ChannelsRoute: ChannelsRoute,
   HouseholdRoute: HouseholdRoute,
+  PlanRoute: PlanRoute,
   PreferencesRoute: PreferencesRoute,
   ServicesRoute: ServicesRoute,
   WatchlistRoute: WatchlistRoute,

@@ -31,7 +31,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('link', { name: 'Plan' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'Watch plan' })).toHaveAttribute(
       'data-status',
       'active',
     );

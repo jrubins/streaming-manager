@@ -5,9 +5,12 @@ import {
   isoToday,
   perkActive,
   type CatalogProvider,
+  type OptimizedPlan,
   type OptimizerOffering,
   type PerkOffer,
+  type Preferences,
   type ProviderPlan,
+  type Service,
   type WatchlistShow,
   type RotationPlan,
 } from '@app/shared';
@@ -42,18 +45,14 @@ export function createRotationService(
     }
   }
 
-  return {
-    async plan(userId: string): Promise<RotationPlan> {
-      await watchlist.refreshStale(userId);
-      const [
-        { region },
-        preferences,
-        serviceList,
-        shows,
-        available,
-        { memberships },
-        { channels },
-      ] = await Promise.all([
+  /**
+   * What any plan is built from: the household's subscriptions (with perks that still apply),
+   * everything it could subscribe to, its watchlist and needed channels, and its preferences.
+   */
+  async function inputs(userId: string): Promise<PlanInputs> {
+    await watchlist.refreshStale(userId);
+    const [{ region }, preferences, serviceList, shows, available, { memberships }, { channels }] =
+      await Promise.all([
         households.context(userId),
         households.preferences(userId),
         services.list(userId),
@@ -63,58 +62,78 @@ export function createRotationService(
         households.channels(userId),
       ]);
 
-      // A perk past its last day no longer applies: the service costs its regular price.
-      const today = isoToday();
-      const subscriptions = serviceList.map((service) => ({
-        ...service,
-        perk: perkActive(service.perk, today) ? service.perk : null,
+    // A perk past its last day no longer applies: the service costs its regular price.
+    const today = isoToday();
+    const subscriptions = serviceList.map((service) => ({
+      ...service,
+      perk: perkActive(service.perk, today) ? service.perk : null,
+    }));
+
+    const offerings: OptimizerOffering[] = withMembershipPerks(
+      available,
+      offersFor(region).offers,
+      new Set(memberships),
+    );
+    for (const subscription of subscriptions) {
+      if (!offerings.some((offering) => offering.key === subscription.providerKey)) {
+        offerings.push(catalog.fallbackOffering(region, subscription));
+      }
+    }
+
+    // Each needed channel counts like a title: covered by any service that carries it.
+    const wanted = new Set(channels);
+    const channelNeeds: ChannelNeed[] = channelsFor(region)
+      .filter((channel) => wanted.has(channel.key))
+      .map((channel, index) => ({
+        id: -(index + 1),
+        providerKeys: channel.carriers,
+        watched: false,
+        channelName: channel.name,
       }));
 
-      const offerings: OptimizerOffering[] = withMembershipPerks(
-        available,
-        offersFor(region).offers,
-        new Set(memberships),
-      );
-      for (const subscription of subscriptions) {
-        if (!offerings.some((offering) => offering.key === subscription.providerKey)) {
-          offerings.push(catalog.fallbackOffering(region, subscription));
-        }
-      }
+    return { preferences, subscriptions, offerings, shows, channelNeeds };
+  }
 
-      // Each needed channel counts like a title: covered by any service that carries it.
-      const wanted = new Set(channels);
-      const channelNeeds: ChannelNeed[] = channelsFor(region)
-        .filter((channel) => wanted.has(channel.key))
-        .map((channel, index) => ({
-          id: -(index + 1),
-          providerKeys: channel.carriers,
-          watched: false,
-          channelName: channel.name,
-        }));
+  return {
+    inputs,
 
+    async plan(userId: string): Promise<RotationPlan> {
+      const { preferences, subscriptions, offerings, shows, channelNeeds } = await inputs(userId);
       const input = { subscriptions, offerings, shows: [...shows, ...channelNeeds], preferences };
       const plan = optimizePlan(input);
-      const titlesOf = (needs: readonly Need[]) => needs.flatMap((n) => (isChannel(n) ? [] : [n]));
-      const channelsOf = (needs: readonly Need[]) =>
-        needs.flatMap((n) => (isChannel(n) ? [n.channelName] : []));
       return {
         preferences,
-        ...plan,
-        entries: plan.entries.map((entry) => ({
-          ...entry,
-          shows: titlesOf(entry.shows),
-          channels: channelsOf(entry.shows),
-        })),
-        uncovered: titlesOf(plan.uncovered),
-        uncoveredChannels: channelsOf(plan.uncovered),
+        ...splitNeeds(plan),
         alternatives: planAlternatives(input, plan),
       };
     },
   };
 }
 
+export interface PlanInputs {
+  preferences: Preferences;
+  subscriptions: (Service & { perk: Service['perk'] })[];
+  offerings: OptimizerOffering[];
+  shows: WatchlistShow[];
+  channelNeeds: ChannelNeed[];
+}
+
+/** A plan's entries and uncovered needs, with channels told apart from titles. */
+export function splitNeeds<S>(plan: OptimizedPlan<S, Need>) {
+  return {
+    ...plan,
+    entries: plan.entries.map((entry) => ({
+      ...entry,
+      shows: titlesOf(entry.shows),
+      channels: channelsOf(entry.shows),
+    })),
+    uncovered: titlesOf(plan.uncovered),
+    uncoveredChannels: channelsOf(plan.uncovered),
+  };
+}
+
 /** A needed channel, in the shape of a watchlist title for the optimizer. */
-interface ChannelNeed {
+export interface ChannelNeed {
   id: number;
   providerKeys: readonly string[];
   watched: false;
@@ -122,6 +141,9 @@ interface ChannelNeed {
 }
 type Need = WatchlistShow | ChannelNeed;
 const isChannel = (need: Need): need is ChannelNeed => 'channelName' in need;
+const titlesOf = (needs: readonly Need[]) => needs.flatMap((n) => (isChannel(n) ? [] : [n]));
+const channelsOf = (needs: readonly Need[]) =>
+  needs.flatMap((n) => (isChannel(n) ? [n.channelName] : []));
 
 /**
  * Each offering, with an extra plan for every perk of a membership the household has: the

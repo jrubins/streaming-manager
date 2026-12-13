@@ -23,7 +23,7 @@ test.describe('preferences page', () => {
     await page.waitForLoadState('networkidle');
     await capture('preferences');
 
-    await page.getByRole('link', { name: 'See the plan' }).click();
+    await page.goto('/plan');
     await expect(page.getByText(/Planned for: No ads · 4 screens/)).toBeVisible();
     // Netflix moves up to the plan with 4 screens.
     const netflix = page.getByRole('row', { name: 'Netflix', exact: true });
