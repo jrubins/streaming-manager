@@ -15,7 +15,7 @@ import {
 } from '@/features/services/queries';
 import { MonthList } from '@/features/watch-plan/month-list';
 import { MonthServices } from '@/features/watch-plan/month-services';
-import { monthName, moveOptions } from '@/features/watch-plan/months';
+import { DRAG_TYPE, monthName, moveOptions } from '@/features/watch-plan/months';
 import {
   useAutoPlace,
   useScheduleTitle,
@@ -33,6 +33,7 @@ export function WatchPlanPage() {
   const updateService = useUpdateService();
   const [selected, setSelected] = useState(plan.months[0]?.month ?? '');
   const [dragging, setDragging] = useState(false);
+  const [overWatching, setOverWatching] = useState(false);
 
   const month: WatchPlanMonth | undefined =
     plan.months.find((m) => m.month === selected) ?? plan.months[0];
@@ -210,16 +211,43 @@ export function WatchPlanPage() {
               </div>
             </div>
 
-            <div className="border-b p-5">
+            {/* Titles can be dropped here, as on a month in the list. */}
+            <div
+              role="group"
+              aria-label={`Watching in ${monthName(month.month)}`}
+              onDragOver={(event) => {
+                if (!event.dataTransfer.types.includes(DRAG_TYPE)) return;
+                event.preventDefault();
+                setOverWatching(true);
+              }}
+              onDragLeave={(event) => {
+                const to = event.relatedTarget;
+                if (!(to instanceof Node && event.currentTarget.contains(to))) {
+                  setOverWatching(false);
+                }
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                setOverWatching(false);
+                const id = Number(event.dataTransfer.getData(DRAG_TYPE));
+                if (id > 0 && !month.shows.some((s) => s.id === id)) move(id, month.month);
+              }}
+              className={cn(
+                'border-b p-5 transition-colors',
+                dragging &&
+                  'bg-primary/4 outline-1 -outline-offset-8 outline-primary/30 outline-dashed',
+                overWatching && 'bg-primary/10 outline-2 outline-primary',
+              )}
+            >
               <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                Watching
+                Watching{overWatching ? ` · drop to watch in ${monthName(month.month)}` : ''}
               </h3>
               {month.shows.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Move titles here from Unscheduled{dragging ? '' : ', or drag them onto a month'}.
+                  Drag titles here, or use Move on a title in Unscheduled.
                 </p>
               ) : (
-                <ul aria-label={`Watching in ${monthName(month.month)}`} className="-mx-2">
+                <ul aria-label={`Titles in ${monthName(month.month)}`} className="-mx-2">
                   {month.shows.map((show) => (
                     <TitleRow
                       key={show.id}

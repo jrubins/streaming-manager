@@ -26,7 +26,7 @@ test.describe('watch plan', () => {
     // Move with the menu: The Long Harbor this month (Netflix, which they have).
     await page.getByRole('button', { name: 'Move The Long Harbor' }).click();
     await page.getByRole('menuitem', { name: new RegExp(`^${first}`) }).click();
-    const watching = page.getByRole('list', { name: `Watching in ${first}` });
+    const watching = page.getByRole('list', { name: `Titles in ${first}` });
     await expect(watching.getByText('The Long Harbor')).toBeVisible();
 
     // Glass Orchard next month: Apple TV is added then.
@@ -51,6 +51,18 @@ test.describe('watch plan', () => {
     await expect(nextMonth.getByText(/Pause by/)).toBeVisible(); // Netflix, not needed then.
     await page.waitForLoadState('networkidle');
     await capture('watch-plan-next-month');
+
+    // Drag Static Bloom into the selected month's Watching area.
+    await unscheduled
+      .getByRole('listitem')
+      .filter({ hasText: 'Static Bloom' })
+      .dragTo(page.getByRole('group', { name: `Watching in ${second}` }));
+    await expect(nextMonth.getByText('Static Bloom')).toBeVisible();
+
+    // Back to unscheduled, then auto-place it.
+    await nextMonth.getByRole('button', { name: 'Move Static Bloom' }).click();
+    await page.getByRole('menuitem', { name: /^Unscheduled/ }).click();
+    await expect(unscheduled.getByText('Static Bloom')).toBeVisible();
 
     // Auto-place the last one (Static Bloom, on Peacock).
     await page.getByRole('button', { name: 'Auto-place' }).click();
