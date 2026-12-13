@@ -93,7 +93,8 @@ export function WatchPlanPage() {
         ))}
       </div>
 
-      <div className="grid items-start gap-5 md:grid-cols-[17rem_minmax(0,1fr)]">
+      {/* minmax(0, 1fr) tracks: long, truncated text must not widen the layout past the screen. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 md:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="order-2 space-y-4 md:order-1">
           <div className="hidden md:block">
             <MonthList
