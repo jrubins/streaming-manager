@@ -174,6 +174,17 @@ export const STUB_TITLES: readonly StubTitle[] = [
     offers: { US: { flatrate: [8] } },
   },
   {
+    // A long title, to check layouts don't overflow narrow screens.
+    id: 1014,
+    popularity: 1,
+    mediaType: 'tv',
+    title: 'The Extraordinarily Long Chronicles of the Northern Lighthouse Keepers',
+    date: '2025-04-11',
+    overview: 'Generations of keepers, one very long name.',
+    color: '#0f766e',
+    offers: { US: { flatrate: [8] } },
+  },
+  {
     id: 1013,
     popularity: 2,
     mediaType: 'movie',

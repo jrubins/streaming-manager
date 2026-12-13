@@ -30,6 +30,8 @@ test.describe('on a phone', () => {
     }
     await api.post('/watchlist', { data: { tmdbId: 1001, mediaType: 'tv' } });
     await api.post('/watchlist', { data: { tmdbId: 1002, mediaType: 'tv' } });
+    // A long title, unscheduled: its truncated text must not widen the page.
+    await api.post('/watchlist', { data: { tmdbId: 1014, mediaType: 'tv' } });
 
     for (const [path, name] of [
       ['/', 'mobile-watch-plan'],
