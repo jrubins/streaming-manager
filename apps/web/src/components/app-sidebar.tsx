@@ -35,7 +35,7 @@ export interface AppSidebarProps {
 }
 
 const NAV = [
-  { to: '/', label: 'Plan', icon: CalendarCheck },
+  { to: '/', label: 'Watch plan', icon: CalendarCheck },
   { to: '/watchlist', label: 'Watchlist', icon: Clapperboard },
   { to: '/channels', label: 'Channels', icon: RadioTower },
   { to: '/services', label: 'Services', icon: Tv },

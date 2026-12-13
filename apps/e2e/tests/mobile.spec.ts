@@ -32,7 +32,8 @@ test.describe('on a phone', () => {
     await api.post('/watchlist', { data: { tmdbId: 1002, mediaType: 'tv' } });
 
     for (const [path, name] of [
-      ['/', 'mobile-plan'],
+      ['/', 'mobile-watch-plan'],
+      ['/plan', 'mobile-plan'],
       ['/services', 'mobile-services'],
       ['/channels', 'mobile-channels'],
       ['/preferences', 'mobile-preferences'],

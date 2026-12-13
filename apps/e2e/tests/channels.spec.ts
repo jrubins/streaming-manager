@@ -21,7 +21,7 @@ test.describe('channels', () => {
     await page.waitForLoadState('networkidle');
     await capture('channels');
 
-    await page.getByRole('link', { name: 'See the plan' }).click();
+    await page.goto('/plan');
     // MTV on Philo and ESPN on Sling Orange beat YouTube TV, which carries both.
     await expect(page.getByRole('row', { name: /Philo/ })).toContainText('Cheapest way to get MTV');
     await expect(page.getByRole('row', { name: /Sling Orange/ })).toContainText(

@@ -51,7 +51,7 @@ test("doesn't show other households' services", async ({ page, api, playwright }
   // And one of our own, so the plan isn't empty.
   await api.post('/services', { data: { providerKey: 'netflix' } });
 
-  await page.goto('/');
+  await page.goto('/plan');
 
   await expect(page.getByRole('row', { name: 'Netflix', exact: true })).toBeVisible();
   await expect(page.getByRole('row', { name: 'Starz', exact: true })).toHaveCount(0);

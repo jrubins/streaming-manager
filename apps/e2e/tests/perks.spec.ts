@@ -28,7 +28,7 @@ test.describe('perks', () => {
     await page.waitForLoadState('networkidle');
     await capture('services-perk');
 
-    await page.getByRole('link', { name: 'Plan', exact: true }).click();
+    await page.goto('/plan');
     const notice = page.getByRole('region', { name: 'Perks ending soon' });
     await expect(notice).toContainText('Peacock from Xfinity ends in 10 days');
     await expect(
@@ -57,7 +57,7 @@ test.describe('perks', () => {
     await capture('services-offers');
 
     // The plan suggests the free perk.
-    await page.getByRole('link', { name: 'Plan', exact: true }).click();
+    await page.goto('/plan');
     await expect(
       page.getByRole('row', { name: /Peacock/ }).getByText('Free with Walmart+'),
     ).toBeVisible();

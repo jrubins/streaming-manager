@@ -72,7 +72,7 @@ test.describe('services page', () => {
 
   test('always keeps a service the list does not need', async ({ page, api, capture }) => {
     await api.post('/services', { data: { providerKey: 'hulu' } });
-    await page.goto('/');
+    await page.goto('/plan');
     await expect(page.getByRole('row', { name: /Hulu/ })).toContainText('Pause');
 
     await page.getByRole('link', { name: 'Services', exact: true }).click();
@@ -85,7 +85,7 @@ test.describe('services page', () => {
     await page.getByRole('menuitemcheckbox', { name: 'Always keep' }).click();
     await expect(page.getByRole('table').getByText('Always kept')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Plan', exact: true }).click();
+    await page.goto('/plan');
     const hulu = page.getByRole('row', { name: /Hulu/ });
     await expect(hulu).toContainText('Always kept');
     await expect(hulu).toContainText('Keep');

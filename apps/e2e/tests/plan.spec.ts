@@ -37,7 +37,7 @@ test.describe('plan page', () => {
     capture,
   }) => {
     await seedHousehold(api);
-    await page.goto('/');
+    await page.goto('/plan');
 
     await expect(page.getByRole('heading', { level: 1, name: "This month's plan" })).toBeVisible();
     const summary = page.getByRole('region', { name: 'Monthly cost' });
@@ -102,7 +102,7 @@ test.describe('plan page', () => {
 
   test('offers the plan under other preferences', async ({ page, api, capture }) => {
     await seedHousehold(api);
-    await page.goto('/');
+    await page.goto('/plan');
 
     const options = page.getByRole('list', { name: 'Other options' });
     const noAds = options.getByRole('listitem', { name: 'No ads' });
@@ -126,7 +126,7 @@ test.describe('plan page', () => {
     }
     await api.post('/watchlist', { data: { tmdbId: 1003, mediaType: 'tv' } }); // Hulu or Disney+
     await api.post('/watchlist', { data: { tmdbId: 1002, mediaType: 'tv' } }); // HBO Max
-    await page.goto('/');
+    await page.goto('/plan');
 
     const bundle = page.getByRole('row', { name: 'Disney+, Hulu & HBO Max', exact: true });
     await expect(bundle.getByText('Subscribe', { exact: true })).toBeVisible();
@@ -140,11 +140,11 @@ test.describe('plan page', () => {
   });
 
   test('shows the way in when the plan is empty', async ({ page, capture }) => {
-    await page.goto('/');
+    await page.goto('/plan');
     await expect(page.getByText("Let's build your first rotation")).toBeVisible();
     await page.getByRole('link', { name: 'Add your services' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Services' })).toBeVisible();
-    await page.goto('/');
+    await page.goto('/plan');
     await capture('plan-empty');
   });
 });

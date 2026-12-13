@@ -6,6 +6,7 @@ import { PageHeader, SectionHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { PreferencesSummary } from '@/features/preferences/preferences-summary';
 import { useUpdatePreferences } from '@/features/preferences/queries';
+import { changeFor } from '@/features/rotation/change-for';
 import { PerksEnding } from '@/features/rotation/perks-ending';
 import { PlanAlternatives } from '@/features/rotation/plan-alternatives';
 import { PlanSummary } from '@/features/rotation/plan-summary';
@@ -45,29 +46,9 @@ export function PlanPage() {
 
   /** Records the change the member made at the service. */
   function markDone(row: ServicePlanRow) {
-    // A membership perk: record it on the service, on the plan the perk gives.
-    const perk = row.plan?.perk;
-    const planName = perk
-      ? {
-          planName: perk.planName,
-          perk: {
-            via: perk.via,
-            monthlyPriceCents: row.plan?.monthlyPriceCents ?? 0,
-            endsOn: null,
-          },
-        }
-      : row.planChange && row.plan
-        ? { planName: row.plan.name }
-        : {};
-    if (row.state === 'subscribe') {
-      createService.mutate({ providerKey: row.offering.key, ...planName });
-    } else if (row.service && row.state === 'pause') {
-      updateService.mutate({ id: row.service.id, status: 'paused' });
-    } else if (row.service && row.state === 'resume') {
-      updateService.mutate({ id: row.service.id, status: 'active', ...planName });
-    } else if (row.service && row.planChange) {
-      updateService.mutate({ id: row.service.id, ...planName });
-    }
+    const change = changeFor(row);
+    if (change && 'create' in change) createService.mutate(change.create);
+    else if (change) updateService.mutate(change.update);
   }
 
   if (plan.entries.length === 0 && plan.uncovered.length === 0) {
