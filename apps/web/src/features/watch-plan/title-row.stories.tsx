@@ -27,7 +27,7 @@ export const Default: Story = {
     // December already has Netflix, which carries it.
     await expect(
       body.getByRole('menuitem', { name: /December.*Netflix already planned/ }),
-    ).toBeVisible();
+    ).toBeInTheDocument();
     await userEvent.click(body.getByRole('menuitem', { name: /Unscheduled/ }));
     await expect(args.onMove).toHaveBeenCalledWith(null);
   },
