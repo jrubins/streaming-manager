@@ -1,9 +1,9 @@
-import type { RotationEntry } from '@app/shared';
+import type { RotationEntry, WatchPlan } from '@app/shared';
 import { cn } from 'cn';
 import { ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ServiceLogo } from '@/features/rotation/service-logo';
-import { formatPrice } from '@/lib/format';
+import { formatList, formatPrice } from '@/lib/format';
 import { manageLink } from '@/lib/manage-link';
 import { monthName } from './months';
 
@@ -14,8 +14,8 @@ interface MonthServicesProps {
   current: boolean;
   onDone?: (entry: RotationEntry) => void;
   pending?: boolean;
-  /** Keys of the services wanted every month. */
-  everyMonth?: ReadonlySet<string>;
+  /** The services wanted every month. */
+  everyMonth?: WatchPlan['everyMonth'];
 }
 
 function action(entry: RotationEntry, month: string, current: boolean): string {
@@ -49,11 +49,35 @@ export function MonthServices({
   current,
   onDone,
   pending = false,
-  everyMonth = new Set(),
+  everyMonth = [],
 }: MonthServicesProps) {
-  // The every-month services it carries (Disney+ in a Disney+ and Hulu bundle).
-  const pinned = (entry: RotationEntry) =>
-    entry.state !== 'pause' && entry.offering.includes.some((key) => everyMonth.has(key));
+  // The every-month services an entry carries (Disney+ in a Disney+ and Hulu bundle).
+  const carried = (entry: RotationEntry) =>
+    everyMonth.filter((s) => entry.offering.includes.includes(s.key));
+  const pinned = (entry: RotationEntry) => entry.state !== 'pause' && carried(entry).length > 0;
+  // "every month" on the service itself; on anything else, which ones it brings along.
+  const pinLabel = (entry: RotationEntry) => {
+    const services = carried(entry);
+    return services.some((s) => s.key === entry.offering.key)
+      ? 'every month'
+      : `${formatList(services.map((s) => s.name))} every month`;
+  };
+  // Why pausing something with an every-month service is fine: another entry this month has it.
+  const coveredElsewhere = (entry: RotationEntry) => {
+    if (entry.state !== 'pause') return null;
+    const services = carried(entry);
+    if (services.length === 0) return null;
+    const cover = entries.find(
+      (other) =>
+        other !== entry &&
+        other.state !== 'pause' &&
+        other.state !== 'paused' &&
+        services.every((s) => other.offering.includes.includes(s.key)),
+    );
+    return cover
+      ? `${formatList(services.map((s) => s.name))} comes with ${cover.offering.name}`
+      : null;
+  };
   // Paused services that stay paused are noise; ones kept for every-month services go last.
   const steady = (entry: RotationEntry) => pinned(entry) && entry.state === 'keep';
   const shown = entries
@@ -71,6 +95,7 @@ export function MonthServices({
     <ul className="divide-y">
       {shown.map((entry) => {
         const change = entry.state !== 'keep' || entry.planChange;
+        const covered = coveredElsewhere(entry);
         const link = manageLink({
           name: entry.offering.name,
           manageUrl: entry.offering.manageUrl,
@@ -92,8 +117,11 @@ export function MonthServices({
                 {action(entry, month, current)}
                 {pinned(entry) ? (
                   <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
-                    every month
+                    {pinLabel(entry)}
                   </span>
+                ) : null}
+                {covered ? (
+                  <span className="font-normal text-muted-foreground"> · {covered}</span>
                 ) : null}
               </p>
             </div>
