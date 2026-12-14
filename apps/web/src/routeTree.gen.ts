@@ -8,98 +8,85 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as ChannelsRouteImport } from './routes/channels'
-import { Route as HouseholdRouteImport } from './routes/household'
-import { Route as PlanRouteImport } from './routes/plan'
-import { Route as PreferencesRouteImport } from './routes/preferences'
-import { Route as ServicesRouteImport } from './routes/services'
-import { Route as WatchlistRouteImport } from './routes/watchlist'
+import { Route as rootRouteImport } from './routes/__root';
+import { Route as IndexRouteImport } from './routes/index';
+import { Route as ChannelsRouteImport } from './routes/channels';
+import { Route as HouseholdRouteImport } from './routes/household';
+import { Route as PlanRouteImport } from './routes/plan';
+import { Route as PreferencesRouteImport } from './routes/preferences';
+import { Route as ServicesRouteImport } from './routes/services';
+import { Route as WatchlistRouteImport } from './routes/watchlist';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ChannelsRoute = ChannelsRouteImport.update({
   id: '/channels',
   path: '/channels',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const HouseholdRoute = HouseholdRouteImport.update({
   id: '/household',
   path: '/household',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const PlanRoute = PlanRouteImport.update({
   id: '/plan',
   path: '/plan',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const PreferencesRoute = PreferencesRouteImport.update({
   id: '/preferences',
   path: '/preferences',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const WatchlistRoute = WatchlistRouteImport.update({
   id: '/watchlist',
   path: '/watchlist',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/channels': typeof ChannelsRoute
-  '/household': typeof HouseholdRoute
-  '/plan': typeof PlanRoute
-  '/preferences': typeof PreferencesRoute
-  '/services': typeof ServicesRoute
-  '/watchlist': typeof WatchlistRoute
+  '/': typeof IndexRoute;
+  '/channels': typeof ChannelsRoute;
+  '/household': typeof HouseholdRoute;
+  '/plan': typeof PlanRoute;
+  '/preferences': typeof PreferencesRoute;
+  '/services': typeof ServicesRoute;
+  '/watchlist': typeof WatchlistRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/channels': typeof ChannelsRoute
-  '/household': typeof HouseholdRoute
-  '/plan': typeof PlanRoute
-  '/preferences': typeof PreferencesRoute
-  '/services': typeof ServicesRoute
-  '/watchlist': typeof WatchlistRoute
+  '/': typeof IndexRoute;
+  '/channels': typeof ChannelsRoute;
+  '/household': typeof HouseholdRoute;
+  '/plan': typeof PlanRoute;
+  '/preferences': typeof PreferencesRoute;
+  '/services': typeof ServicesRoute;
+  '/watchlist': typeof WatchlistRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/channels': typeof ChannelsRoute
-  '/household': typeof HouseholdRoute
-  '/plan': typeof PlanRoute
-  '/preferences': typeof PreferencesRoute
-  '/services': typeof ServicesRoute
-  '/watchlist': typeof WatchlistRoute
+  __root__: typeof rootRouteImport;
+  '/': typeof IndexRoute;
+  '/channels': typeof ChannelsRoute;
+  '/household': typeof HouseholdRoute;
+  '/plan': typeof PlanRoute;
+  '/preferences': typeof PreferencesRoute;
+  '/services': typeof ServicesRoute;
+  '/watchlist': typeof WatchlistRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
+  fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
-    | '/'
-    | '/channels'
-    | '/household'
-    | '/plan'
-    | '/preferences'
-    | '/services'
-    | '/watchlist'
-  fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/channels'
-    | '/household'
-    | '/plan'
-    | '/preferences'
-    | '/services'
-    | '/watchlist'
+    '/' | '/channels' | '/household' | '/plan' | '/preferences' | '/services' | '/watchlist';
+  fileRoutesByTo: FileRoutesByTo;
+  to: '/' | '/channels' | '/household' | '/plan' | '/preferences' | '/services' | '/watchlist';
   id:
     | '__root__'
     | '/'
@@ -108,70 +95,70 @@ export interface FileRouteTypes {
     | '/plan'
     | '/preferences'
     | '/services'
-    | '/watchlist'
-  fileRoutesById: FileRoutesById
+    | '/watchlist';
+  fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ChannelsRoute: typeof ChannelsRoute
-  HouseholdRoute: typeof HouseholdRoute
-  PlanRoute: typeof PlanRoute
-  PreferencesRoute: typeof PreferencesRoute
-  ServicesRoute: typeof ServicesRoute
-  WatchlistRoute: typeof WatchlistRoute
+  IndexRoute: typeof IndexRoute;
+  ChannelsRoute: typeof ChannelsRoute;
+  HouseholdRoute: typeof HouseholdRoute;
+  PlanRoute: typeof PlanRoute;
+  PreferencesRoute: typeof PreferencesRoute;
+  ServicesRoute: typeof ServicesRoute;
+  WatchlistRoute: typeof WatchlistRoute;
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/';
+      path: '/';
+      fullPath: '/';
+      preLoaderRoute: typeof IndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/channels': {
-      id: '/channels'
-      path: '/channels'
-      fullPath: '/channels'
-      preLoaderRoute: typeof ChannelsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/channels';
+      path: '/channels';
+      fullPath: '/channels';
+      preLoaderRoute: typeof ChannelsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/household': {
-      id: '/household'
-      path: '/household'
-      fullPath: '/household'
-      preLoaderRoute: typeof HouseholdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/household';
+      path: '/household';
+      fullPath: '/household';
+      preLoaderRoute: typeof HouseholdRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/plan': {
-      id: '/plan'
-      path: '/plan'
-      fullPath: '/plan'
-      preLoaderRoute: typeof PlanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/plan';
+      path: '/plan';
+      fullPath: '/plan';
+      preLoaderRoute: typeof PlanRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/preferences': {
-      id: '/preferences'
-      path: '/preferences'
-      fullPath: '/preferences'
-      preLoaderRoute: typeof PreferencesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/preferences';
+      path: '/preferences';
+      fullPath: '/preferences';
+      preLoaderRoute: typeof PreferencesRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/services': {
-      id: '/services'
-      path: '/services'
-      fullPath: '/services'
-      preLoaderRoute: typeof ServicesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/services';
+      path: '/services';
+      fullPath: '/services';
+      preLoaderRoute: typeof ServicesRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/watchlist': {
-      id: '/watchlist'
-      path: '/watchlist'
-      fullPath: '/watchlist'
-      preLoaderRoute: typeof WatchlistRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/watchlist';
+      path: '/watchlist';
+      fullPath: '/watchlist';
+      preLoaderRoute: typeof WatchlistRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
@@ -183,7 +170,7 @@ const rootRouteChildren: RootRouteChildren = {
   PreferencesRoute: PreferencesRoute,
   ServicesRoute: ServicesRoute,
   WatchlistRoute: WatchlistRoute,
-}
+};
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+  ._addFileTypes<FileRouteTypes>();

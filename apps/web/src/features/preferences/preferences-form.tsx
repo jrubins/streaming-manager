@@ -1,6 +1,7 @@
 import type { Preferences, UpdatePreferences } from '@app/shared';
 import { cn } from 'cn';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Input } from '@/components/ui/input';
 
 interface PreferencesFormProps {
   value: Preferences;
@@ -68,6 +69,60 @@ function ChoiceRow<T extends string | number | boolean>({
   );
 }
 
+/** The smallest monthly saving worth a change, typed in dollars; saved on blur or Enter. */
+function MinSavingsRow({
+  cents,
+  onSave,
+  pending,
+}: {
+  cents: number;
+  onSave: (cents: number) => void;
+  pending: boolean;
+}) {
+  const [text, setText] = useState((cents / 100).toFixed(2));
+  const parsed = Number(text.trim().replace(/^\$/, ''));
+  const valid = text.trim() !== '' && Number.isFinite(parsed) && parsed >= 0 && parsed <= 100;
+  const save = () => {
+    if (valid && Math.round(parsed * 100) !== cents) onSave(Math.round(parsed * 100));
+  };
+  return (
+    <div className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+      <div className="max-w-md">
+        <h3 className="font-medium">
+          <label htmlFor="min-savings">Smallest saving worth a change</label>
+        </h3>
+        <p id="min-savings-hint" className="mt-0.5 text-sm text-muted-foreground">
+          The plan won't suggest a pause, resume or switch that saves less than this a month.
+        </p>
+        {valid ? null : (
+          <p className="mt-1 text-sm text-destructive" role="alert">
+            Enter an amount from $0 to $100.
+          </p>
+        )}
+      </div>
+      <div className="relative w-32 shrink-0">
+        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
+          $
+        </span>
+        <Input
+          id="min-savings"
+          inputMode="decimal"
+          aria-describedby="min-savings-hint"
+          aria-invalid={valid ? undefined : true}
+          className="pl-7 tabular-nums"
+          value={text}
+          disabled={pending}
+          onChange={(event) => setText(event.target.value)}
+          onBlur={save}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') event.currentTarget.blur();
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** What the household needs from its plans. Every choice changes the plan. */
 export function PreferencesForm({ value, onChange, pending = false }: PreferencesFormProps) {
   return (
@@ -124,6 +179,13 @@ export function PreferencesForm({ value, onChange, pending = false }: Preference
         ]}
         value={value.suggestNewServices}
         onSelect={(suggestNewServices) => onChange({ suggestNewServices })}
+        pending={pending}
+      />
+      <MinSavingsRow
+        // A new value from the server resets the field.
+        key={value.minSavingsCents}
+        cents={value.minSavingsCents}
+        onSave={(minSavingsCents) => onChange({ minSavingsCents })}
         pending={pending}
       />
     </div>
