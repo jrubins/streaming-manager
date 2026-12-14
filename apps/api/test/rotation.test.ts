@@ -82,22 +82,37 @@ describe('rotation plan', () => {
     });
   });
 
-  it('keeps a service marked always keep, even when the list does not need it', async () => {
+  it('keeps a service wanted every month, even when the list does not need it', async () => {
     const auth = await bearer(uniqueUserId());
-    const hulu = ServiceSchema.parse(await post(auth, '/services', { providerKey: 'hulu' }));
+    await post(auth, '/services', { providerKey: 'hulu' });
     expect(entry(await plan(auth), 'hulu')?.state).toBe('pause');
 
-    const res = await request(app)
-      .patch(`/services/${hulu.id}`)
+    await request(app)
+      .put('/household/every-month')
       .set('Authorization', auth)
-      .send({ alwaysKeep: true })
+      .send({ services: ['hulu'] })
       .expect(200);
-    expect(ServiceSchema.parse(res.body).alwaysKeep).toBe(true);
     expect(entry(await plan(auth), 'hulu')).toMatchObject({
       state: 'keep',
       plannedCostCents: 1249,
-      service: { alwaysKeep: true },
+      channels: ['Hulu every month'],
     });
+  });
+
+  it('covers a service wanted every month with a bundle that includes it', async () => {
+    const auth = await bearer(uniqueUserId());
+    await post(auth, '/services', { providerKey: 'disney-hulu' }); // Basic $12.99
+    await request(app)
+      .put('/household/every-month')
+      .set('Authorization', auth)
+      .send({ services: ['disney-plus'] })
+      .expect(200);
+    // Disney+ alone ($12.49) would save $0.50 for two changes: under $2 a change.
+    expect(entry(await plan(auth), 'disney-hulu')).toMatchObject({
+      state: 'keep',
+      channels: ['Disney+ every month'],
+    });
+    expect(entry(await plan(auth), 'disney-plus')).toBeUndefined();
   });
 
   it('leaves out a caught-up series until its next season', async () => {
@@ -134,32 +149,22 @@ describe('rotation plan', () => {
 
   it('suggests a bundle that beats separate subscriptions', async () => {
     const auth = await bearer(uniqueUserId());
-    await post(auth, '/services', { providerKey: 'hulu' });
-    await post(auth, '/services', { providerKey: 'disney-plus' });
-    await post(auth, '/services', { providerKey: 'hbo-max' });
     // Copper & Thyme is on Hulu and Disney+; Signal Fires on HBO Max.
     await post(auth, '/watchlist', { tmdbId: 1003, mediaType: 'tv' });
     await post(auth, '/watchlist', { tmdbId: 1002, mediaType: 'tv' });
 
     const result = await plan(auth);
 
-    // Hulu ($12.49) + HBO Max ($10.99) separately, or the Disney+/Hulu/HBO Max bundle ($21.99).
+    // Hulu ($12.49) + HBO Max ($10.99) is two sign-ups; the Disney+/Hulu/HBO Max bundle
+    // ($21.99) is one, and cheaper.
     expect(entry(result, 'disney-hulu-max')).toMatchObject({
       state: 'subscribe',
       plan: { name: 'With ads', monthlyPriceCents: 2199 },
       service: null,
     });
-    expect(['hulu', 'disney-plus', 'hbo-max'].map((key) => entry(result, key)?.state)).toEqual([
-      'pause',
-      'pause',
-      'pause',
-    ]);
+    expect(entry(result, 'hulu')).toBeUndefined();
+    expect(entry(result, 'hbo-max')).toBeUndefined();
     expect(result.plannedCostCents).toBe(2199);
-    // Without new services, the household's own cheapest pair is the plan.
-    expect(result.alternatives.find((a) => a.id === 'owned-only')).toMatchObject({
-      plannedCostCents: 1249 + 1099,
-      preferences: { suggestNewServices: false },
-    });
   });
 
   it('plans with the subscriptions alone when TMDB is unavailable', async () => {

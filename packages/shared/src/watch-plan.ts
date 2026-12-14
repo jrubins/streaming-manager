@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { RotationEntrySchema } from './rotation.ts';
-import { ServiceSchema } from './services.ts';
 import { WatchlistShowSchema } from './watchlist.ts';
 
 /**
@@ -31,8 +30,10 @@ export const WatchPlanSchema = z.object({
   months: WatchPlanMonthSchema.array(),
   /** Unwatched titles not scheduled for any month shown. */
   unscheduled: WatchlistShowSchema.array(),
-  /** Services kept every month (always keep). */
-  everyMonth: ServiceSchema.array(),
+  /** Services wanted every month, however each month's plan covers them. */
+  everyMonth: z
+    .object({ key: z.string(), name: z.string(), logoUrl: z.string().nullable() })
+    .array(),
   totalCents: z.number().int(),
   keepAllTotalCents: z.number().int(),
   savingsCents: z.number().int(),
@@ -42,6 +43,19 @@ export type WatchPlan = z.infer<typeof WatchPlanSchema>;
 export const WatchPlanQuerySchema = z.object({
   months: z.coerce.number().int().min(1).max(12).default(4),
 });
+
+/** The services a household wants every month, by key. */
+export const EveryMonthSchema = z.object({
+  services: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .regex(/^[a-z0-9-]+$/)
+    .array()
+    .max(30),
+});
+export type EveryMonth = z.infer<typeof EveryMonthSchema>;
 
 /** Put a title in a month, or take it out of the plan (null). */
 export const ScheduleTitleSchema = z.object({

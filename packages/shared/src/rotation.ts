@@ -124,7 +124,15 @@ export interface OptimizerInput<S, W> {
   offerings: readonly OptimizerOffering[];
   shows: readonly W[];
   preferences: Preferences;
+  /** The smallest monthly saving worth a change; MIN_SAVINGS_CENTS unless given (tests). */
+  minSavingsCents?: number;
 }
+
+/**
+ * Each change (a pause, resume, new subscription or plan switch) must save at least this much a
+ * month: changes that go together must save it for each of them. Saves churn for pennies.
+ */
+export const MIN_SAVINGS_CENTS = 200;
 
 export interface OptimizedEntry<S, W> {
   offering: PlanOffering;
@@ -182,13 +190,14 @@ export function optimizePlan<S extends OptimizerSubscription, W extends Optimize
   input: OptimizerInput<S, W>,
 ): OptimizedPlan<S, W> {
   const { preferences } = input;
+  const minSavings = input.minSavingsCents ?? MIN_SAVINGS_CENTS;
   const offerings = [...input.offerings].sort((a, b) => a.key.localeCompare(b.key));
   const subscriptionByKey = new Map(input.subscriptions.map((s) => [s.providerKey, s]));
 
   const candidates: Candidate<S>[] = [];
   for (const offering of offerings) {
     const service = subscriptionByKey.get(offering.key) ?? null;
-    const candidate = toCandidate(offering, service, preferences);
+    const candidate = toCandidate(offering, service, preferences, minSavings);
     if (candidate) candidates.push(candidate);
   }
 
@@ -207,7 +216,7 @@ export function optimizePlan<S extends OptimizerSubscription, W extends Optimize
   const pinned = candidates.flatMap((candidate, index) =>
     candidate.service?.alwaysKeep ? [index] : [],
   );
-  const chosen = chooseCandidates(candidates, needs, pinned);
+  const chosen = chooseCandidates(candidates, needs, pinned, minSavings);
   // An active subscription that costs nothing (a free perk) is kept: pausing it saves nothing.
   candidates.forEach((candidate, index) => {
     if (candidate.service?.status === 'active' && candidate.cost === 0 && !candidate.planChange) {
@@ -304,6 +313,7 @@ function toCandidate<S extends OptimizerSubscription>(
   offering: OptimizerOffering,
   service: S | null,
   preferences: Preferences,
+  minSavings: number,
 ): Candidate<S> | null {
   const eligible = offering.plans.filter((plan) => planMeets(plan, preferences));
   const best = cheapest(eligible);
@@ -355,8 +365,12 @@ function toCandidate<S extends OptimizerSubscription>(
       : null;
 
   if (stay && switchTo) {
-    // Switch only when it's cheaper; an unknown current price is never switched away from.
-    return stay.cost !== null && switchTo.cost !== null && switchTo.cost < stay.cost
+    // Switch only when it saves at least the smallest saving worth a change; an unknown current
+    // price is never switched away from.
+    return stay.cost !== null &&
+      switchTo.cost !== null &&
+      switchTo.cost < stay.cost &&
+      stay.cost - switchTo.cost >= minSavings
       ? switchTo
       : stay;
   }
@@ -364,22 +378,27 @@ function toCandidate<S extends OptimizerSubscription>(
 }
 
 interface Score {
+  /** Cost, plus the smallest saving worth a change for each change: a change has to pay. */
+  weighted: number;
   cost: number;
   changes: number;
   count: number;
 }
 
 const better = (a: Score, b: Score) =>
-  a.cost !== b.cost
-    ? a.cost < b.cost
-    : a.changes !== b.changes
-      ? a.changes < b.changes
-      : a.count < b.count;
+  a.weighted !== b.weighted
+    ? a.weighted < b.weighted
+    : a.cost !== b.cost
+      ? a.cost < b.cost
+      : a.changes !== b.changes
+        ? a.changes < b.changes
+        : a.count < b.count;
 
 function chooseCandidates<S>(
   candidates: readonly Candidate<S>[],
   needs: number[][],
   pinned: readonly number[],
+  changePenalty: number,
 ): Set<number> {
   const costOf = (i: number) => candidates[i]?.cost ?? 0;
   const score = (set: readonly number[]): Score => {
@@ -394,7 +413,7 @@ function chooseCandidates<S>(
         changes += candidate.changesIfLeft;
       }
     });
-    return { cost, changes, count: set.length };
+    return { weighted: cost + changes * changePenalty, cost, changes, count: set.length };
   };
 
   // Pinned candidates are in the plan, and so is a title's only candidate.

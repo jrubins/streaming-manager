@@ -7,18 +7,19 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { changeFor } from '@/features/rotation/change-for';
-import { ServiceLogo } from '@/features/rotation/service-logo';
 import {
   providersQueryOptions,
   useCreateService,
   useUpdateService,
 } from '@/features/services/queries';
 import { AddTitlesSheet } from '@/features/watch-plan/add-titles-sheet';
+import { EveryMonthCard } from '@/features/watch-plan/every-month-card';
 import { MonthList } from '@/features/watch-plan/month-list';
 import { MonthServices } from '@/features/watch-plan/month-services';
 import { DRAG_TYPE, monthName, moveOptions } from '@/features/watch-plan/months';
 import {
   useAutoPlace,
+  useSetEveryMonth,
   useScheduleTitle,
   watchPlanQueryOptions,
 } from '@/features/watch-plan/queries';
@@ -35,6 +36,7 @@ export function WatchPlanPage() {
   const { data: plan } = useSuspenseQuery(watchPlanQueryOptions);
   const providers = useQuery(providersQueryOptions);
   const schedule = useScheduleTitle();
+  const setEveryMonth = useSetEveryMonth();
   const autoPlace = useAutoPlace();
   const createService = useCreateService();
   const updateService = useUpdateService();
@@ -168,39 +170,14 @@ export function WatchPlanPage() {
             )}
           </section>
 
-          <section aria-labelledby="every-month-heading" className="surface p-4">
-            <div className="mb-2 flex items-baseline justify-between">
-              <h2 id="every-month-heading" className="font-semibold">
-                Every month
-              </h2>
-              {plan.everyMonth.length > 0 ? (
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {formatPrice(
-                    plan.everyMonth.reduce(
-                      (sum, s) =>
-                        sum + (s.perk ? s.perk.monthlyPriceCents : (s.monthlyPriceCents ?? 0)),
-                      0,
-                    ),
-                  )}
-                </span>
-              ) : null}
-            </div>
-            <ul className="space-y-2">
-              {plan.everyMonth.map((service) => (
-                <li key={service.id} className="flex items-center gap-2 text-sm">
-                  <ServiceLogo service={service} className="size-6 rounded-md" />
-                  {service.name}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {plan.everyMonth.length === 0 ? 'Services you want every month, for one-offs. ' : ''}
-              <Link to="/services" className="font-medium text-primary hover:underline">
-                Choose in Services
-              </Link>{' '}
-              (⋯ → Always keep)
-            </p>
-          </section>
+          <EveryMonthCard
+            services={plan.everyMonth}
+            available={(providers.data ?? [])
+              .filter((p) => p.kind === 'service')
+              .map((p) => ({ key: p.key, name: p.name, logoUrl: p.logoUrl }))}
+            onChange={(keys) => setEveryMonth.mutate(keys)}
+            pending={setEveryMonth.isPending}
+          />
         </aside>
 
         {month ? (
@@ -305,6 +282,7 @@ export function WatchPlanPage() {
                 Services {current ? 'this month' : `in ${monthName(month.month)}`}
               </h3>
               <MonthServices
+                everyMonth={new Set(plan.everyMonth.map((s) => s.key))}
                 month={month.month}
                 entries={month.entries}
                 current={current}

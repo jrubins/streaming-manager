@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7f84cbad4a188222e341f7bf4f7f202ef3e6b8d2f53637b413886d151a1fc08e'>;
+  StorageHashBase<'9b768979ebcc04198f2dc32db92ad91d1cc7d646bb8181ef37316cac2b90c718'>;
 export type ExecutionHash =
   ExecutionHashBase<'b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af'>;
 export type ProfileHash =
@@ -347,6 +347,7 @@ export namespace Models {
     allowAds: FieldOutputTypes['public']['Household']['allowAds'];
     channels: FieldOutputTypes['public']['Household']['channels'];
     createdAt: FieldOutputTypes['public']['Household']['createdAt'];
+    everyMonth: FieldOutputTypes['public']['Household']['everyMonth'];
     id: FieldOutputTypes['public']['Household']['id'];
     inviteCode: FieldOutputTypes['public']['Household']['inviteCode'];
     memberships: FieldOutputTypes['public']['Household']['memberships'];
@@ -484,6 +485,16 @@ type ContractBase = Omit<
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
+                };
+                readonly everyMonth: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
+                  };
+                  readonly many: { readonly elementNullable: false };
                 };
                 readonly id: {
                   readonly dataType: 'pg/int4';
@@ -1091,6 +1102,11 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly everyMonth: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1190,6 +1206,7 @@ type ContractBase = Omit<
                 readonly allowAds: { readonly column: 'allowAds' };
                 readonly channels: { readonly column: 'channels' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly everyMonth: { readonly column: 'everyMonth' };
                 readonly id: { readonly column: 'id' };
                 readonly inviteCode: { readonly column: 'inviteCode' };
                 readonly memberships: { readonly column: 'memberships' };

@@ -103,6 +103,16 @@
                   }
                 }
               },
+              "everyMonth": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -252,6 +262,9 @@
                 },
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "everyMonth": {
+                  "column": "everyMonth"
                 },
                 "id": {
                   "column": "id"
@@ -934,6 +947,11 @@
                   "prefix": "Household_channels_elem_not_null"
                 },
                 {
+                  "expression": "array_position(\"everyMonth\", NULL) IS NULL",
+                  "name": "Household_everyMonth_elem_not_null_a96b4282",
+                  "prefix": "Household_everyMonth_elem_not_null"
+                },
+                {
                   "expression": "array_position(\"memberships\", NULL) IS NULL",
                   "name": "Household_memberships_elem_not_null_cee5b156",
                   "prefix": "Household_memberships_elem_not_null"
@@ -972,6 +990,18 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "everyMonth": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": []
+                  },
+                  "many": {
+                    "elementNullable": false
+                  },
+                  "nullable": false
                 },
                 "id": {
                   "codecId": "pg/int4@1",
@@ -1674,7 +1704,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7f84cbad4a188222e341f7bf4f7f202ef3e6b8d2f53637b413886d151a1fc08e"
+    "storageHash": "9b768979ebcc04198f2dc32db92ad91d1cc7d646bb8181ef37316cac2b90c718"
   },
   "execution": {
     "executionHash": "b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af",

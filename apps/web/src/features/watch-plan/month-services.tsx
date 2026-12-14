@@ -14,11 +14,12 @@ interface MonthServicesProps {
   current: boolean;
   onDone?: (entry: RotationEntry) => void;
   pending?: boolean;
+  /** Keys of the services wanted every month. */
+  everyMonth?: ReadonlySet<string>;
 }
 
 function action(entry: RotationEntry, month: string, current: boolean): string {
   const first = current ? 'now' : `${monthName(month, 'short')} 1`;
-  if (entry.service?.alwaysKeep) return 'Every month';
   switch (entry.state) {
     case 'subscribe':
       return `Subscribe ${first}`;
@@ -48,13 +49,18 @@ export function MonthServices({
   current,
   onDone,
   pending = false,
+  everyMonth = new Set(),
 }: MonthServicesProps) {
-  // Paused services that stay paused are noise; every-month services go last.
+  // The every-month services it carries (Disney+ in a Disney+ and Hulu bundle).
+  const pinned = (entry: RotationEntry) =>
+    entry.state !== 'pause' && entry.offering.includes.some((key) => everyMonth.has(key));
+  // Paused services that stay paused are noise; ones kept for every-month services go last.
+  const steady = (entry: RotationEntry) => pinned(entry) && entry.state === 'keep';
   const shown = entries
     .filter((e) => e.state !== 'paused')
     .sort(
       (a, b) =>
-        Number(a.service?.alwaysKeep ?? false) - Number(b.service?.alwaysKeep ?? false) ||
+        Number(steady(a)) - Number(steady(b)) ||
         RANK[a.state] - RANK[b.state] ||
         a.offering.name.localeCompare(b.offering.name),
     );
@@ -64,8 +70,7 @@ export function MonthServices({
   return (
     <ul className="divide-y">
       {shown.map((entry) => {
-        const change =
-          entry.state !== 'keep' || entry.planChange ? !entry.service?.alwaysKeep : false;
+        const change = entry.state !== 'keep' || entry.planChange;
         const link = manageLink({
           name: entry.offering.name,
           manageUrl: entry.offering.manageUrl,
@@ -85,6 +90,11 @@ export function MonthServices({
                 )}
               >
                 {action(entry, month, current)}
+                {pinned(entry) ? (
+                  <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+                    every month
+                  </span>
+                ) : null}
               </p>
             </div>
             {current && change && onDone ? (

@@ -1,4 +1,9 @@
-import { ScheduleTitleSchema, WatchPlanSchema, type ScheduleTitle } from '@app/shared';
+import {
+  EveryMonthSchema,
+  ScheduleTitleSchema,
+  WatchPlanSchema,
+  type ScheduleTitle,
+} from '@app/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api';
 
@@ -28,5 +33,18 @@ export function useAutoPlace() {
   return useMutation({
     mutationFn: () => apiRequest('/watch-plan/auto-place', WatchPlanSchema, { method: 'POST' }),
     onSuccess: (plan) => queryClient.setQueryData(watchPlanQueryOptions.queryKey, plan),
+  });
+}
+
+/** Replaces the services wanted every month; every plan follows. */
+export function useSetEveryMonth() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (services: string[]) =>
+      apiRequest('/household/every-month', EveryMonthSchema, {
+        method: 'PUT',
+        body: JSON.stringify({ services }),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['rotation'] }),
   });
 }

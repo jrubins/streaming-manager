@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  EveryMonthSchema,
   HouseholdChannelsSchema,
   HouseholdMembershipsSchema,
   JoinHouseholdSchema,
@@ -35,6 +36,15 @@ export function householdRouter(households: HouseholdService, watchlist: Watchli
   router.patch('/preferences', async (req, res) => {
     const input = validate(UpdatePreferencesSchema, req.body);
     res.json(await households.updatePreferences(currentUserId(req), input));
+  });
+
+  router.get('/every-month', async (req, res) => {
+    res.json(await households.everyMonth(currentUserId(req)));
+  });
+
+  router.put('/every-month', async (req, res) => {
+    const input = validate(EveryMonthSchema, req.body);
+    res.json(await households.setEveryMonth(currentUserId(req), input));
   });
 
   router.get('/channels', async (req, res) => {

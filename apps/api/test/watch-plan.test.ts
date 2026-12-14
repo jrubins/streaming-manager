@@ -2,7 +2,6 @@ import {
   ApiErrorSchema,
   currentMonth,
   monthsFrom,
-  ServiceSchema,
   WatchlistShowSchema,
   WatchPlanSchema,
   type WatchPlan,
@@ -91,14 +90,14 @@ describe('watch plan', () => {
 
   it('keeps every-month services in every month', async () => {
     const auth = await bearer(uniqueUserId());
-    const hulu = ServiceSchema.parse(await post(auth, '/services', { providerKey: 'hulu' }));
+    await post(auth, '/services', { providerKey: 'hulu' });
     await request(app)
-      .patch(`/services/${hulu.id}`)
+      .put('/household/every-month')
       .set('Authorization', auth)
-      .send({ alwaysKeep: true })
+      .send({ services: ['hulu'] })
       .expect(200);
     const p = await plan(auth);
-    expect(p.everyMonth.map((s) => s.id)).toEqual([hulu.id]);
+    expect(p.everyMonth).toEqual([expect.objectContaining({ key: 'hulu', name: 'Hulu' })]);
     for (const month of p.months) {
       expect(month.entries.find((e) => e.offering.key === 'hulu')?.state).toMatch(/keep/);
       expect(month.costCents).toBe(1249);

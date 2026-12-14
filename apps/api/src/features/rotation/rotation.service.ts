@@ -52,22 +52,34 @@ export function createRotationService(
    */
   async function inputs(userId: string): Promise<PlanInputs> {
     await watchlist.refreshStale(userId);
-    const [{ region }, preferences, serviceList, shows, available, { memberships }, { channels }] =
-      await Promise.all([
-        households.context(userId),
-        households.preferences(userId),
-        services.list(userId),
-        watchlist.list(userId),
-        regionCatalog(userId),
-        households.memberships(userId),
-        households.channels(userId),
-      ]);
+    const [
+      { region },
+      preferences,
+      serviceList,
+      shows,
+      available,
+      { memberships },
+      { channels },
+      { services: everyMonth },
+    ] = await Promise.all([
+      households.context(userId),
+      households.preferences(userId),
+      services.list(userId),
+      watchlist.list(userId),
+      regionCatalog(userId),
+      households.memberships(userId),
+      households.channels(userId),
+      households.everyMonth(userId),
+    ]);
 
     // A perk past its last day no longer applies: the service costs its regular price.
     const today = isoToday();
+    const pinned = new Set(everyMonth);
     const subscriptions = serviceList.map((service) => ({
       ...service,
       perk: perkActive(service.perk, today) ? service.perk : null,
+      // Wanted every month and subscribed to directly: kept, on its current plan.
+      alwaysKeep: pinned.has(service.providerKey),
     }));
 
     const offerings: OptimizerOffering[] = withMembershipPerks(
@@ -92,7 +104,24 @@ export function createRotationService(
         channelName: channel.name,
       }));
 
-    return { preferences, subscriptions, offerings, shows, channelNeeds };
+    // A service wanted every month is needed every month, like a channel: any offering that
+    // includes it covers it (Disney+ alone, or a bundle with Disney+).
+    const nameOf = (key: string) => offerings.find((o) => o.key === key)?.name ?? key;
+    const everyMonthNeeds: ChannelNeed[] = everyMonth.map((key, index) => ({
+      id: -(10_000 + index),
+      providerKeys: [key],
+      watched: false,
+      channelName: `${nameOf(key)} every month`,
+    }));
+
+    return {
+      preferences,
+      subscriptions,
+      offerings,
+      shows,
+      channelNeeds: [...channelNeeds, ...everyMonthNeeds],
+      everyMonth,
+    };
   }
 
   return {
@@ -116,10 +145,13 @@ export function createRotationService(
 
 export interface PlanInputs {
   preferences: Preferences;
-  subscriptions: (Service & { perk: Service['perk'] })[];
+  subscriptions: (Service & { perk: Service['perk']; alwaysKeep: boolean })[];
   offerings: OptimizerOffering[];
   shows: WatchlistShow[];
+  /** Needed channels, and the services wanted every month. */
   channelNeeds: ChannelNeed[];
+  /** Keys of the services wanted every month. */
+  everyMonth: string[];
 }
 
 /** A plan's entries and uncovered needs, with channels told apart from titles. */

@@ -55,6 +55,7 @@ describe('MCP endpoint', () => {
         'update_preferences',
         'get_watch_plan',
         'schedule_title',
+        'set_every_month',
         'auto_place_titles',
         'list_channels',
         'set_channels',
