@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { storyShow } from '@/test/story-data';
 import { WatchlistRow } from './watchlist-row';
 
@@ -24,6 +24,18 @@ export const Watching: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('On season 2 of 4')).toBeInTheDocument();
+    // Newest seasons first.
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Where you are in The Bear' }));
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(body.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Caught up',
+      'On season 4',
+      'On season 3',
+      'On season 2',
+      'Not started',
+    ]);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(body.queryByRole('listbox')).not.toBeInTheDocument());
     await userEvent.click(canvas.getByRole('button', { name: 'Finished season 2' }));
     await expect(args.onChange).toHaveBeenCalledWith({ seasonsWatched: 2 });
   },
