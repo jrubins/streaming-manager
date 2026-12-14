@@ -103,6 +103,14 @@ model WatchlistShow {
   providersRegion      String
   providersRefreshedAt DateTime
   addedByUserId        String
+  // Seasons the household has finished (series only).
+  seasonsWatched       Int                @default(0)
+  // From TMDB, refreshed with providers: seasons aired, the next season and its first air
+  // date (YYYY-MM-DD) when announced, and whether the series has ended. Null until fetched.
+  seasonsAired         Int?
+  nextSeason           Int?
+  nextSeasonAirDate    String?
+  ended                Boolean            @default(false)
   planItem             WatchPlanItem?
   createdAt            DateTime           @default(now()) @onCreate(now())
   updatedAt            temporal.UpdatedAt

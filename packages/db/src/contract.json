@@ -684,6 +684,13 @@
                   }
                 }
               },
+              "ended": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "householdId": {
                 "nullable": false,
                 "type": {
@@ -709,6 +716,20 @@
                   "entityName": "MediaType",
                   "namespaceId": "public",
                   "plane": "domain"
+                }
+              },
+              "nextSeason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nextSeasonAirDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "posterPath": {
@@ -742,6 +763,20 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "seasonsAired": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "seasonsWatched": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -826,6 +861,9 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "ended": {
+                  "column": "ended"
+                },
                 "householdId": {
                   "column": "householdId"
                 },
@@ -834,6 +872,12 @@
                 },
                 "mediaType": {
                   "column": "mediaType"
+                },
+                "nextSeason": {
+                  "column": "nextSeason"
+                },
+                "nextSeasonAirDate": {
+                  "column": "nextSeasonAirDate"
                 },
                 "posterPath": {
                   "column": "posterPath"
@@ -846,6 +890,12 @@
                 },
                 "providersRegion": {
                   "column": "providersRegion"
+                },
+                "seasonsAired": {
+                  "column": "seasonsAired"
+                },
+                "seasonsWatched": {
+                  "column": "seasonsWatched"
                 },
                 "title": {
                   "column": "title"
@@ -1421,6 +1471,15 @@
                     "precision": 3
                   }
                 },
+                "ended": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "householdId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -1446,6 +1505,16 @@
                     "plane": "storage"
                   }
                 },
+                "nextSeason": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "nextSeasonAirDate": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "posterPath": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1470,6 +1539,20 @@
                 "providersRegion": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "seasonsAired": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "seasonsWatched": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
                   "nullable": false
                 },
                 "title": {
@@ -1591,7 +1674,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "46c74879750d588c81439d64e399ee76661629fd2dd99499f95c062e96a68dd4"
+    "storageHash": "7f84cbad4a188222e341f7bf4f7f202ef3e6b8d2f53637b413886d151a1fc08e"
   },
   "execution": {
     "executionHash": "b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af",

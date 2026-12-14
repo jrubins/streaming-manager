@@ -1,6 +1,12 @@
 import * as Sentry from '@sentry/node';
 import type { Db } from '@app/db';
-import type { AddToWatchlist, MediaType, UpdateWatchlistShow, WatchlistShow } from '@app/shared';
+import type {
+  AddToWatchlist,
+  MediaType,
+  SeasonInfo,
+  UpdateWatchlistShow,
+  WatchlistShow,
+} from '@app/shared';
 import { isUniqueViolation } from '../../lib/db-errors.ts';
 import { HttpError, notFound } from '../../lib/http-error.ts';
 import type { TmdbClient } from '../catalog/tmdb.client.ts';
@@ -17,8 +23,21 @@ interface ShowRow {
   providerKeys: readonly string[];
   providersRegion: string;
   providersRefreshedAt: Date;
+  seasonsWatched: number;
+  seasonsAired: number | null;
+  nextSeason: number | null;
+  nextSeasonAirDate: string | null;
+  ended: boolean;
   createdAt: Date;
 }
+
+/** TMDB's season info as columns (null for a movie). */
+const seasonColumns = (seasons: SeasonInfo | null) => ({
+  seasonsAired: seasons?.aired ?? null,
+  nextSeason: seasons?.next?.number ?? null,
+  nextSeasonAirDate: seasons?.next?.airDate ?? null,
+  ended: seasons?.ended ?? false,
+});
 
 /** Streaming availability changes as catalogs rotate; older data is fetched again. */
 export const PROVIDERS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -39,6 +58,18 @@ export function createWatchlistService(db: Db, households: HouseholdService, tmd
     posterUrl: tmdb.imageUrl(row.posterPath, 'w342'),
     watched: row.watched,
     providerKeys: [...row.providerKeys],
+    seasonsWatched: row.seasonsWatched,
+    seasons:
+      row.mediaType === 'tv' && row.seasonsAired !== null
+        ? {
+            aired: row.seasonsAired,
+            next:
+              row.nextSeason === null
+                ? null
+                : { number: row.nextSeason, airDate: row.nextSeasonAirDate },
+            ended: row.ended,
+          }
+        : null,
     providersRefreshedAt: row.providersRefreshedAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
   });
@@ -52,6 +83,7 @@ export function createWatchlistService(db: Db, households: HouseholdService, tmd
       providerKeys: title.providerKeys,
       providersRegion: household.region,
       providersRefreshedAt: new Date(),
+      ...seasonColumns(title.seasons),
     });
     return updated ?? row;
   }
@@ -100,6 +132,7 @@ export function createWatchlistService(db: Db, households: HouseholdService, tmd
           providersRegion: household.region,
           providersRefreshedAt: new Date(),
           addedByUserId: userId,
+          ...seasonColumns(title.seasons),
         });
         return toShow(row);
       } catch (error) {
@@ -112,7 +145,7 @@ export function createWatchlistService(db: Db, households: HouseholdService, tmd
 
     async update(userId: string, id: number, input: UpdateWatchlistShow): Promise<WatchlistShow> {
       const { id: householdId } = await households.context(userId);
-      const row = await Rows.where({ id, householdId }).update({ watched: input.watched });
+      const row = await Rows.where({ id, householdId }).update(input);
       if (!row) throw notFound(`Watchlist entry ${id} not found`);
       return toShow(row);
     },
@@ -147,6 +180,8 @@ export function createWatchlistService(db: Db, households: HouseholdService, tmd
         (row) =>
           !row.watched &&
           (row.providersRegion !== household.region ||
+            // Added before seasons were tracked.
+            (row.mediaType === 'tv' && row.seasonsAired === null) ||
             now - row.providersRefreshedAt.getTime() > PROVIDERS_MAX_AGE_MS),
       );
       await refreshRows(household, stale.slice(0, REFRESH_BATCH));

@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/node';
 import {
   optimizePlan,
   planAlternatives,
+  availableFrom,
   isoToday,
   perkActive,
   type CatalogProvider,
@@ -99,7 +100,10 @@ export function createRotationService(
 
     async plan(userId: string): Promise<RotationPlan> {
       const { preferences, subscriptions, offerings, shows, channelNeeds } = await inputs(userId);
-      const input = { subscriptions, offerings, shows: [...shows, ...channelNeeds], preferences };
+      // Only what can be watched now: not a caught-up series waiting for its next season.
+      const today = isoToday();
+      const now = shows.filter((show) => availableFrom(show, today) === today);
+      const input = { subscriptions, offerings, shows: [...now, ...channelNeeds], preferences };
       const plan = optimizePlan(input);
       return {
         preferences,

@@ -1,11 +1,11 @@
-import type { CatalogProvider } from '@app/shared';
+import type { CatalogProvider, WatchlistShow } from '@app/shared';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { cn } from 'cn';
 import { LoaderCircle, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { providersQueryOptions, servicesQueryOptions } from '@/features/services/queries';
 import {
   titleSearchQueryOptions,
@@ -16,7 +16,14 @@ import {
 } from '@/features/watchlist/queries';
 import { SearchResults } from '@/features/watchlist/search-results';
 import { titleKey } from '@/features/watchlist/title-key';
-import { WatchlistCard } from '@/features/watchlist/watchlist-card';
+import {
+  GROUP_HINTS,
+  GROUP_KEYS,
+  GROUP_LABELS,
+  groupShows,
+  type GroupKey,
+} from '@/features/watchlist/groups';
+import { WatchlistRow } from '@/features/watchlist/watchlist-row';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { ApiRequestError } from '@/lib/api';
 
@@ -58,29 +65,26 @@ export function WatchlistPage() {
     [services.data],
   );
   const added = useMemo(() => new Set(shows.map(titleKey)), [shows]);
-  const toWatch = shows.filter((show) => !show.watched);
-  const watched = shows.filter((show) => show.watched);
+  const providerName = (key: string) => providerMap.get(key)?.name ?? key;
+  const groups = groupShows(shows);
+  const [filter, setFilter] = useState<GroupKey | 'all'>('all');
+  const [showFinished, setShowFinished] = useState(false);
 
-  const grid = (list: typeof shows, empty: string) =>
-    list.length === 0 ? (
-      <p className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">
-        {empty}
-      </p>
-    ) : (
-      <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {list.map((show) => (
-          <WatchlistCard
-            key={show.id}
-            show={show}
-            providers={providerMap}
-            householdKeys={householdKeys}
-            pending={update.isPending || remove.isPending}
-            onToggleWatched={() => update.mutate({ id: show.id, watched: !show.watched })}
-            onRemove={() => remove.mutate(show.id)}
-          />
-        ))}
-      </div>
-    );
+  const list = (items: readonly WatchlistShow[]) => (
+    <div className="surface divide-y">
+      {items.map((show) => (
+        <WatchlistRow
+          key={show.id}
+          show={show}
+          providerName={providerName}
+          householdKeys={householdKeys}
+          pending={update.isPending || remove.isPending}
+          onChange={(changes) => update.mutate({ id: show.id, ...changes })}
+          onRemove={() => remove.mutate(show.id)}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <>
@@ -177,18 +181,67 @@ export function WatchlistPage() {
         </div>
       </section>
 
-      <Tabs defaultValue="to-watch">
-        <TabsList className="mb-6">
-          <TabsTrigger value="to-watch">To watch ({toWatch.length})</TabsTrigger>
-          <TabsTrigger value="watched">Watched ({watched.length})</TabsTrigger>
-        </TabsList>
-        <TabsContent value="to-watch">
-          {grid(toWatch, 'Nothing to watch yet. Search above to add shows and movies.')}
-        </TabsContent>
-        <TabsContent value="watched">
-          {grid(watched, 'Titles you mark watched show up here.')}
-        </TabsContent>
-      </Tabs>
+      <div className="mb-5 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Show">
+        {(['all', ...GROUP_KEYS] as const).map((key) => {
+          const count = key === 'all' ? shows.length : groups[key].length;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={filter === key}
+              onClick={() => setFilter(key)}
+              className={cn(
+                'shrink-0 rounded-full border px-3 py-1.5 text-sm transition-colors',
+                filter === key
+                  ? 'border-foreground bg-foreground text-background'
+                  : 'bg-card text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {key === 'all' ? 'All' : GROUP_LABELS[key]} {count}
+            </button>
+          );
+        })}
+      </div>
+
+      {shows.length === 0 ? (
+        <p className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">
+          Nothing on your watchlist yet. Search above to add shows and movies.
+        </p>
+      ) : (
+        GROUP_KEYS.filter((key) => filter === 'all' || filter === key).map((key) => {
+          const items = groups[key];
+          if (items.length === 0) return null;
+          // Finished titles stay folded away unless asked for.
+          const folded = key === 'finished' && filter === 'all' && !showFinished;
+          return (
+            <section key={key} aria-labelledby={`group-${key}`} className="mb-6">
+              <div className="mb-2 flex items-baseline justify-between gap-3">
+                <h2
+                  id={`group-${key}`}
+                  className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+                >
+                  {GROUP_LABELS[key]} · {items.length}
+                </h2>
+                {key === 'finished' && filter === 'all' ? (
+                  <button
+                    type="button"
+                    className="text-sm text-primary hover:underline"
+                    aria-expanded={showFinished}
+                    onClick={() => setShowFinished((open) => !open)}
+                  >
+                    {showFinished ? 'Hide' : 'Show'}
+                  </button>
+                ) : (
+                  <span className="hidden text-xs text-muted-foreground sm:inline">
+                    {GROUP_HINTS[key]}
+                  </span>
+                )}
+              </div>
+              {folded ? null : list(items)}
+            </section>
+          );
+        })
+      )}
     </>
   );
 }

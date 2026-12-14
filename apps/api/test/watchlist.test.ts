@@ -75,6 +75,29 @@ describe('title search', () => {
   });
 });
 
+describe('seasons', () => {
+  it("knows a series' seasons and tracks how many are watched", async () => {
+    const auth = await asNewUser();
+    const harbor = await add(auth, 1001, 'tv');
+    expect(harbor).toMatchObject({
+      seasonsWatched: 0,
+      seasons: { aired: 2, next: { number: 3 }, ended: false },
+    });
+    expect(harbor.seasons?.next?.airDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const res = await request(app)
+      .patch(`/watchlist/${harbor.id}`)
+      .set('Authorization', auth)
+      .send({ seasonsWatched: 2 })
+      .expect(200);
+    expect(WatchlistShowSchema.parse(res.body).seasonsWatched).toBe(2);
+  });
+
+  it('has no seasons for a movie', async () => {
+    const auth = await asNewUser();
+    expect(await add(auth, 1004, 'movie')).toMatchObject({ seasons: null });
+  });
+});
+
 describe('watchlist API', () => {
   it('adds a title with the services it streams on', async () => {
     const auth = await asNewUser();

@@ -1,4 +1,4 @@
-import type { WatchlistShow, WatchPlanMonth } from '@app/shared';
+import { showStatus, type WatchlistShow, type WatchPlanMonth } from '@app/shared';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
@@ -25,6 +25,12 @@ import {
 import { TitleRow } from '@/features/watch-plan/title-row';
 import { formatList, formatPrice } from '@/lib/format';
 
+const returnDay = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+
 export function WatchPlanPage() {
   const { data: plan } = useSuspenseQuery(watchPlanQueryOptions);
   const providers = useQuery(providersQueryOptions);
@@ -41,10 +47,19 @@ export function WatchPlanPage() {
     plan.months.find((m) => m.month === selected) ?? plan.months[0];
   const current = month?.month === plan.months[0]?.month;
   const providerName = (key: string) => providers.data?.find((p) => p.key === key)?.name ?? key;
-  const streamsOn = (show: WatchlistShow) =>
-    show.providerKeys.length > 0
-      ? formatList(show.providerKeys.map(providerName))
-      : 'not streaming';
+  const streamsOn = (show: WatchlistShow) => {
+    const where =
+      show.providerKeys.length > 0
+        ? formatList(show.providerKeys.map(providerName))
+        : 'not streaming';
+    // Which season it's for: the next one of a series coming back, or the one being watched.
+    const status = showStatus(show);
+    if (status.kind === 'caught-up' && status.returns) {
+      return `Season ${status.nextSeason} from ${returnDay.format(new Date(`${status.returns}T00:00:00Z`))} · ${where}`;
+    }
+    if (status.kind === 'watching') return `Season ${status.season} · ${where}`;
+    return where;
+  };
   const move = (showId: number, to: string | null) => schedule.mutate({ showId, month: to });
   const pending = schedule.isPending || autoPlace.isPending;
 

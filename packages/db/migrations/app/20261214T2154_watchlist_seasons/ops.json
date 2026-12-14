@@ -1,0 +1,322 @@
+[
+  {
+    "id": "column.public.WatchlistShow.ended",
+    "label": "Add column \"ended\" to \"WatchlistShow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "ended",
+        "table": "WatchlistShow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"ended\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "ended"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"ended\" on \"WatchlistShow\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"ended\"",
+        "sql": "ALTER TABLE \"public\".\"WatchlistShow\" ADD COLUMN \"ended\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"ended\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "ended"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"ended\" on \"WatchlistShow\""
+        }
+      },
+      {
+        "description": "verify column \"ended\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "ended",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"ended\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "ended",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.WatchlistShow.nextSeason",
+    "label": "Add column \"nextSeason\" to \"WatchlistShow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "nextSeason",
+        "table": "WatchlistShow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"nextSeason\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "nextSeason"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"nextSeason\" on \"WatchlistShow\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"nextSeason\"",
+        "sql": "ALTER TABLE \"public\".\"WatchlistShow\" ADD COLUMN \"nextSeason\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"nextSeason\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "nextSeason"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"nextSeason\" on \"WatchlistShow\""
+        }
+      },
+      {
+        "description": "verify column \"nextSeason\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "nextSeason",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.WatchlistShow.nextSeasonAirDate",
+    "label": "Add column \"nextSeasonAirDate\" to \"WatchlistShow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "nextSeasonAirDate",
+        "table": "WatchlistShow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"nextSeasonAirDate\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "nextSeasonAirDate"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"nextSeasonAirDate\" on \"WatchlistShow\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"nextSeasonAirDate\"",
+        "sql": "ALTER TABLE \"public\".\"WatchlistShow\" ADD COLUMN \"nextSeasonAirDate\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"nextSeasonAirDate\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "nextSeasonAirDate"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"nextSeasonAirDate\" on \"WatchlistShow\""
+        }
+      },
+      {
+        "description": "verify column \"nextSeasonAirDate\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "nextSeasonAirDate",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.WatchlistShow.seasonsAired",
+    "label": "Add column \"seasonsAired\" to \"WatchlistShow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "seasonsAired",
+        "table": "WatchlistShow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"seasonsAired\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "seasonsAired"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"seasonsAired\" on \"WatchlistShow\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"seasonsAired\"",
+        "sql": "ALTER TABLE \"public\".\"WatchlistShow\" ADD COLUMN \"seasonsAired\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"seasonsAired\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "seasonsAired"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"seasonsAired\" on \"WatchlistShow\""
+        }
+      },
+      {
+        "description": "verify column \"seasonsAired\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "seasonsAired",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.WatchlistShow.seasonsWatched",
+    "label": "Add column \"seasonsWatched\" to \"WatchlistShow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "seasonsWatched",
+        "table": "WatchlistShow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"seasonsWatched\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "seasonsWatched"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"seasonsWatched\" on \"WatchlistShow\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"seasonsWatched\"",
+        "sql": "ALTER TABLE \"public\".\"WatchlistShow\" ADD COLUMN \"seasonsWatched\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"seasonsWatched\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "seasonsWatched"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"seasonsWatched\" on \"WatchlistShow\""
+        }
+      },
+      {
+        "description": "verify column \"seasonsWatched\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "seasonsWatched",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"seasonsWatched\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "WatchlistShow",
+          "seasonsWatched",
+          "NO"
+        ]
+      }
+    ]
+  }
+]

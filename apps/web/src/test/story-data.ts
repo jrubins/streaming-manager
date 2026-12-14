@@ -41,6 +41,8 @@ export function storyShow(
     posterUrl: null,
     watched: false,
     providerKeys: ['netflix'],
+    seasonsWatched: 0,
+    seasons: null,
     providersRefreshedAt: created,
     createdAt: created,
     ...overrides,
