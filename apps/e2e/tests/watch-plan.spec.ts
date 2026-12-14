@@ -68,4 +68,39 @@ test.describe('watch plan', () => {
     await page.getByRole('button', { name: 'Auto-place' }).click();
     await expect(page.getByText('Everything on your watchlist has a month.')).toBeVisible();
   });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    test('adds titles to the chosen month from the month itself', async ({
+      page,
+      api,
+      capture,
+    }) => {
+      await api.post('/watchlist', { data: { tmdbId: 1001, mediaType: 'tv' } });
+      await api.post('/watchlist', { data: { tmdbId: 1010, mediaType: 'tv' } });
+      await page.goto('/');
+      await page
+        .getByRole('group', { name: 'Choose a month' })
+        .getByRole('button', { name: new RegExp(second.slice(0, 3)) })
+        .click();
+      await page.getByRole('button', { name: 'Add titles' }).click();
+      const sheet = page.getByRole('dialog', { name: `Add to ${second}` });
+      await expect(sheet.getByText('Harbor Lights')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await capture('mobile-watch-plan-add');
+      await sheet
+        .getByRole('button', { name: new RegExp(`^Add The Long Harbor to ${second}`) })
+        .click();
+      await sheet
+        .getByRole('button', { name: new RegExp(`^Add Harbor Lights to ${second}`) })
+        .click();
+      await expect(sheet.getByText(/Everything on your watchlist has a month/)).toBeVisible();
+      await sheet.getByRole('button', { name: 'Done' }).click();
+
+      const watching = page.getByRole('list', { name: `Titles in ${second}` });
+      await expect(watching.getByText('The Long Harbor')).toBeVisible();
+      await expect(watching.getByText('Harbor Lights')).toBeVisible();
+    });
+  });
 });

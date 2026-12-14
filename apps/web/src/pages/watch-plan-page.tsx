@@ -2,7 +2,7 @@ import type { WatchlistShow, WatchPlanMonth } from '@app/shared';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
-import { Sparkles } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import {
   useCreateService,
   useUpdateService,
 } from '@/features/services/queries';
+import { AddTitlesSheet } from '@/features/watch-plan/add-titles-sheet';
 import { MonthList } from '@/features/watch-plan/month-list';
 import { MonthServices } from '@/features/watch-plan/month-services';
 import { DRAG_TYPE, monthName, moveOptions } from '@/features/watch-plan/months';
@@ -34,6 +35,7 @@ export function WatchPlanPage() {
   const [selected, setSelected] = useState(plan.months[0]?.month ?? '');
   const [dragging, setDragging] = useState(false);
   const [overWatching, setOverWatching] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const month: WatchPlanMonth | undefined =
     plan.months.find((m) => m.month === selected) ?? plan.months[0];
@@ -63,7 +65,7 @@ export function WatchPlanPage() {
             <div>
               <p className="text-xs text-muted-foreground">vs keeping everything</p>
               <p className="text-lg font-semibold text-keep tabular-nums">
-                −{formatPrice(Math.max(plan.savingsCents, 0))}
+                {plan.savingsCents > 0 ? `−${formatPrice(plan.savingsCents)}` : formatPrice(0)}
               </p>
             </div>
           </div>
@@ -240,12 +242,25 @@ export function WatchPlanPage() {
                 overWatching && 'bg-primary/10 outline-2 outline-primary',
               )}
             >
-              <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                Watching{overWatching ? ` · drop to watch in ${monthName(month.month)}` : ''}
-              </h3>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  Watching{overWatching ? ` · drop to watch in ${monthName(month.month)}` : ''}
+                </h3>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={plan.unscheduled.length === 0}
+                  onClick={() => setAdding(true)}
+                >
+                  <Plus aria-hidden />
+                  Add titles
+                </Button>
+              </div>
               {month.shows.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Drag titles here, or use Move on a title in Unscheduled.
+                  {plan.unscheduled.length === 0
+                    ? 'Nothing left to schedule.'
+                    : 'Use Add titles, or drag titles here.'}
                 </p>
               ) : (
                 <ul aria-label={`Titles in ${monthName(month.month)}`} className="-mx-2">
@@ -289,6 +304,18 @@ export function WatchPlanPage() {
           </section>
         ) : null}
       </div>
+
+      {month ? (
+        <AddTitlesSheet
+          open={adding}
+          onOpenChange={setAdding}
+          monthLabel={monthName(month.month)}
+          titles={plan.unscheduled}
+          streamsOn={streamsOn}
+          onAdd={(show) => move(show.id, month.month)}
+          pending={schedule.isPending}
+        />
+      ) : null}
 
       <p className="mt-6 text-sm text-muted-foreground">
         Want one plan for your whole watchlist at once?{' '}
