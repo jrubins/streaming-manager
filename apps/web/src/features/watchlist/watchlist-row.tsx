@@ -147,7 +147,8 @@ export function WatchlistRow({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {Array.from({ length: aired + 1 }, (_, watched) => (
+                {/* Newest first: Caught up, then the latest season, down to Not started. */}
+                {Array.from({ length: aired + 1 }, (_, i) => aired - i).map((watched) => (
                   <SelectItem key={watched} value={String(watched)}>
                     {watched === 0
                       ? 'Not started'
