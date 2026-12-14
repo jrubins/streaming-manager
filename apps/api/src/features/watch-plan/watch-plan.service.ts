@@ -1,6 +1,8 @@
 import type { Db } from '@app/db';
 import {
+  availableFrom,
   currentMonth,
+  isoToday,
   monthsFrom,
   optimizePlan,
   type Month,
@@ -52,17 +54,11 @@ export function createWatchPlanService(
   }
 
   function build(inputs: PlanInputs, placed: Map<number, Month>, months: Month[]): WatchPlan {
-    const first = months[0] ?? currentMonth();
-    const unwatched = inputs.shows.filter((show) => !show.watched);
-    // A title left in a past month (not watched yet) carries over into this month.
-    const monthOf = (show: WatchlistShow) => {
-      const month = placed.get(show.id);
-      return month === undefined ? null : month < first ? first : month;
-    };
+    const { available, monthOf } = placement(inputs.shows, placed, months);
 
     let before: ReadonlyMap<string, RotationEntry> | null = null;
     const planned = months.map((month) => {
-      const shows = unwatched.filter((show) => monthOf(show) === month);
+      const shows = available.filter((show) => monthOf(show) === month);
       const plan = planMonth(inputs, shows);
       const inPlan = new Set(
         plan.entries.filter((e) => IN_PLAN.has(e.state)).map((e) => e.offering.key),
@@ -117,7 +113,7 @@ export function createWatchPlanService(
     const totalCents = result.reduce((sum, month) => sum + month.costCents, 0);
     return {
       months: result,
-      unscheduled: unwatched.filter((show) => monthOf(show) === null),
+      unscheduled: available.filter((show) => monthOf(show) === null),
       everyMonth: inputs.subscriptions.filter((s) => s.alwaysKeep),
       totalCents,
       keepAllTotalCents: keepAllCents * months.length,
@@ -169,14 +165,13 @@ export function createWatchPlanService(
         placements(householdId),
       ]);
       const months = monthsFrom(currentMonth(), count);
-      const first = months[0] ?? currentMonth();
-      const unwatched = inputs.shows.filter((show) => !show.watched);
+      const { available, monthOf } = placement(inputs.shows, placed, months);
       const byMonth = new Map(months.map((m) => [m, [] as WatchlistShow[]]));
       const waiting: WatchlistShow[] = [];
-      for (const show of unwatched) {
-        const month = placed.get(show.id);
-        if (month === undefined) waiting.push(show);
-        else byMonth.get(month < first ? first : month)?.push(show);
+      for (const show of available) {
+        const month = monthOf(show);
+        if (month === null) waiting.push(show);
+        else byMonth.get(month)?.push(show);
       }
       const cost = (shows: readonly WatchlistShow[]) => planMonth(inputs, shows).plannedCostCents;
 
@@ -198,6 +193,35 @@ export function createWatchPlanService(
       return build(inputs, placed, months);
     },
   };
+}
+
+/**
+ * Which titles the plan can use and the month each is in (null: unscheduled):
+ * - finished titles, and caught-up series with no return date, have nothing to watch
+ * - a caught-up series goes in the month its next season starts, unless scheduled later
+ * - a title left in a past month (not watched yet) carries over into this month
+ * Titles placed after the last month shown are left out.
+ */
+function placement(shows: readonly WatchlistShow[], placed: Map<number, Month>, months: Month[]) {
+  const first = months[0] ?? currentMonth();
+  const last = months[months.length - 1] ?? first;
+  const today = isoToday();
+  const from = new Map(shows.map((show) => [show.id, availableFrom(show, today)]));
+  const monthOf = (show: WatchlistShow): Month | null => {
+    const stored = placed.get(show.id);
+    const start = from.get(show.id);
+    if (start && start > today) {
+      const returns = start.slice(0, 7);
+      return stored !== undefined && stored > returns ? stored : returns;
+    }
+    return stored === undefined ? null : stored < first ? first : stored;
+  };
+  const available = shows.filter((show) => {
+    if (from.get(show.id) == null) return false;
+    const month = monthOf(show);
+    return month === null || month <= last;
+  });
+  return { available, monthOf };
 }
 
 /** A service's state in a later month, from whether it was in the month before's plan. */

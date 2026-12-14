@@ -10,6 +10,7 @@ import {
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { bearer, createTestApp, uniqueUserId } from './helpers.ts';
+import { SOON_DAYS } from './tmdb-stub.ts';
 
 const { app, db } = createTestApp();
 
@@ -141,5 +142,36 @@ describe('watch plan', () => {
       .set('Authorization', auth)
       .send({ showId: harbor.id, month: '2026-13' })
       .expect(400);
+  });
+
+  it('places a caught-up series in the month its next season starts', async () => {
+    const auth = await bearer(uniqueUserId());
+    const harbor = await addShow(auth, 1001); // 2 seasons; season 3 in about 40 days.
+    const bloom = await addShow(auth, 1009); // 1 season; season 2 not dated.
+    const lights = await addShow(auth, 1010); // Ended after 3 seasons.
+    for (const [show, seasonsWatched] of [
+      [harbor, 2],
+      [bloom, 1],
+      [lights, 3],
+    ] as const) {
+      await request(app)
+        .patch(`/watchlist/${show.id}`)
+        .set('Authorization', auth)
+        .send({ seasonsWatched })
+        .expect(200);
+    }
+    // Even scheduled for this month, The Long Harbor waits for its next season.
+    await schedule(auth, harbor.id, thisMonth);
+
+    const p = await plan(auth);
+    const returns = new Date(Date.now() + SOON_DAYS * 86_400_000).toISOString().slice(0, 7);
+    expect(monthOf(p, returns)?.shows.map((s) => s.id)).toContain(harbor.id);
+    if (returns !== thisMonth) {
+      expect(monthOf(p, thisMonth)?.shows.map((s) => s.id)).not.toContain(harbor.id);
+    }
+    // Nothing to watch: caught up with no date, or ended.
+    const everywhere = [...p.unscheduled, ...p.months.flatMap((m) => m.shows)].map((s) => s.id);
+    expect(everywhere).not.toContain(bloom.id);
+    expect(everywhere).not.toContain(lights.id);
   });
 });

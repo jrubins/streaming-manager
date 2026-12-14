@@ -100,6 +100,22 @@ describe('rotation plan', () => {
     });
   });
 
+  it('leaves out a caught-up series until its next season', async () => {
+    const auth = await bearer(uniqueUserId());
+    await post(auth, '/services', { providerKey: 'netflix' });
+    // Only on Netflix, with 2 seasons out and a third coming.
+    const harbor = WatchlistShowSchema.parse(
+      await post(auth, '/watchlist', { tmdbId: 1001, mediaType: 'tv' }),
+    );
+    expect(entry(await plan(auth), 'netflix')?.state).toBe('keep');
+    await request(app)
+      .patch(`/watchlist/${harbor.id}`)
+      .set('Authorization', auth)
+      .send({ seasonsWatched: 2 })
+      .expect(200);
+    expect(entry(await plan(auth), 'netflix')?.state).toBe('pause');
+  });
+
   it('follows the household preferences', async () => {
     const auth = await bearer(uniqueUserId());
     await post(auth, '/services', { providerKey: 'netflix', planName: 'Standard' });

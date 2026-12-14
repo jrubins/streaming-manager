@@ -1,4 +1,4 @@
-import type { MediaType } from '@app/shared';
+import { isoToday, type MediaType, type SeasonInfo } from '@app/shared';
 import { z } from 'zod';
 import { HttpError } from '../../lib/http-error.ts';
 import { providerDisplayName, providerKey } from './provider-keys.ts';
@@ -30,6 +30,8 @@ export interface TmdbTitle {
 export interface TmdbTitleWithProviders extends TmdbTitle {
   /** Provider keys that stream it by subscription, with ads, or free in the region. */
   providerKeys: string[];
+  /** A series' seasons; null for a movie. */
+  seasons: SeasonInfo | null;
 }
 
 export interface TmdbClient {
@@ -69,8 +71,50 @@ const Offers = z.object({
 
 const TitleDetails = SearchResult.omit({ media_type: true, id: true }).extend({
   id: z.number(),
+  // Series only.
+  status: z.string().optional(),
+  seasons: z
+    .object({ season_number: z.number(), air_date: z.string().nullable().optional() })
+    .array()
+    .optional(),
+  next_episode_to_air: z
+    .object({ season_number: z.number(), episode_number: z.number(), air_date: z.string() })
+    .nullable()
+    .optional(),
   'watch/providers': z.object({ results: z.record(z.string(), Offers) }).optional(),
 });
+
+/**
+ * A series' seasons as of `today`: how many have started airing (specials, season 0, aside),
+ * and the next one with its first air date when TMDB knows it.
+ */
+export function seasonInfo(details: z.infer<typeof TitleDetails>, today: string): SeasonInfo {
+  const seasons = (details.seasons ?? []).filter((season) => season.season_number > 0);
+  const started = (date: string | null | undefined) => Boolean(date) && (date ?? '') <= today;
+  const aired = seasons.filter((season) => started(season.air_date)).length;
+  const ended = details.status === 'Ended' || details.status === 'Canceled';
+  const upcoming = seasons
+    .filter((season) => !started(season.air_date))
+    .sort((a, b) => a.season_number - b.season_number)[0];
+  const nextEpisode = details.next_episode_to_air;
+  // A new season's premiere is often only on its next episode, not on the season yet.
+  const premiere =
+    nextEpisode && nextEpisode.episode_number === 1 && nextEpisode.air_date > today
+      ? nextEpisode
+      : null;
+  const next =
+    upcoming !== undefined
+      ? {
+          number: upcoming.season_number,
+          airDate:
+            upcoming.air_date ??
+            (premiere?.season_number === upcoming.season_number ? premiere.air_date : null),
+        }
+      : premiere
+        ? { number: premiere.season_number, airDate: premiere.air_date }
+        : null;
+  return { aired, next: ended ? null : next, ended };
+}
 
 function toTitle(row: z.infer<typeof SearchResult>, mediaType: MediaType): TmdbTitle {
   const date = row.release_date || row.first_air_date || '';
@@ -172,6 +216,7 @@ export function createTmdbClient(options: TmdbClientOptions): TmdbClient {
       return {
         ...toTitle({ ...details, media_type: mediaType }, mediaType),
         providerKeys: [...new Set(rows.map((row) => providerKey(row.provider_name)))].sort(),
+        seasons: mediaType === 'tv' ? seasonInfo(details, isoToday()) : null,
       };
     },
 

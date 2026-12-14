@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'46c74879750d588c81439d64e399ee76661629fd2dd99499f95c062e96a68dd4'>;
+  StorageHashBase<'7f84cbad4a188222e341f7bf4f7f202ef3e6b8d2f53637b413886d151a1fc08e'>;
 export type ExecutionHash =
   ExecutionHashBase<'b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af'>;
 export type ProfileHash =
@@ -404,13 +404,18 @@ export namespace Models {
   export type public_WatchlistShow = {
     addedByUserId: FieldOutputTypes['public']['WatchlistShow']['addedByUserId'];
     createdAt: FieldOutputTypes['public']['WatchlistShow']['createdAt'];
+    ended: FieldOutputTypes['public']['WatchlistShow']['ended'];
     householdId: FieldOutputTypes['public']['WatchlistShow']['householdId'];
     id: FieldOutputTypes['public']['WatchlistShow']['id'];
     mediaType: FieldOutputTypes['public']['WatchlistShow']['mediaType'];
+    nextSeason: FieldOutputTypes['public']['WatchlistShow']['nextSeason'];
+    nextSeasonAirDate: FieldOutputTypes['public']['WatchlistShow']['nextSeasonAirDate'];
     posterPath: FieldOutputTypes['public']['WatchlistShow']['posterPath'];
     providerKeys: FieldOutputTypes['public']['WatchlistShow']['providerKeys'];
     providersRefreshedAt: FieldOutputTypes['public']['WatchlistShow']['providersRefreshedAt'];
     providersRegion: FieldOutputTypes['public']['WatchlistShow']['providersRegion'];
+    seasonsAired: FieldOutputTypes['public']['WatchlistShow']['seasonsAired'];
+    seasonsWatched: FieldOutputTypes['public']['WatchlistShow']['seasonsWatched'];
     title: FieldOutputTypes['public']['WatchlistShow']['title'];
     tmdbId: FieldOutputTypes['public']['WatchlistShow']['tmdbId'];
     updatedAt: FieldOutputTypes['public']['WatchlistShow']['updatedAt'];
@@ -780,6 +785,16 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly ended: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly householdId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -800,6 +815,18 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly nextSeason: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly nextSeasonAirDate: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly posterPath: {
@@ -825,6 +852,22 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly seasonsAired: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly seasonsWatched: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
                   readonly many: false;
                 };
                 readonly title: {
@@ -1329,6 +1372,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly ended: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly householdId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1339,6 +1386,14 @@ type ContractBase = Omit<
               };
               readonly mediaType: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly nextSeason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly nextSeasonAirDate: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly posterPath: {
@@ -1361,6 +1416,14 @@ type ContractBase = Omit<
               readonly providersRegion: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly seasonsAired: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly seasonsWatched: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly title: {
                 readonly nullable: false;
@@ -1419,13 +1482,18 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly addedByUserId: { readonly column: 'addedByUserId' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly ended: { readonly column: 'ended' };
                 readonly householdId: { readonly column: 'householdId' };
                 readonly id: { readonly column: 'id' };
                 readonly mediaType: { readonly column: 'mediaType' };
+                readonly nextSeason: { readonly column: 'nextSeason' };
+                readonly nextSeasonAirDate: { readonly column: 'nextSeasonAirDate' };
                 readonly posterPath: { readonly column: 'posterPath' };
                 readonly providerKeys: { readonly column: 'providerKeys' };
                 readonly providersRefreshedAt: { readonly column: 'providersRefreshedAt' };
                 readonly providersRegion: { readonly column: 'providersRegion' };
+                readonly seasonsAired: { readonly column: 'seasonsAired' };
+                readonly seasonsWatched: { readonly column: 'seasonsWatched' };
                 readonly title: { readonly column: 'title' };
                 readonly tmdbId: { readonly column: 'tmdbId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };

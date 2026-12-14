@@ -22,6 +22,9 @@ interface StubTitle {
   color: string;
   /** TMDB popularity score; search ranks by it. */
   popularity: number;
+  /** A series' seasons: how many have aired, whether the next is coming soon (in about 40
+   * days) or not dated yet, and whether it has ended. Default: one season, nothing next. */
+  seasons?: { aired: number; next?: 'soon' | 'undated'; ended?: boolean };
   /** Region → provider ids by offer type. */
   offers: Record<string, { flatrate?: number[]; ads?: number[]; free?: number[]; rent?: number[] }>;
 }
@@ -55,6 +58,7 @@ const REGION_PROVIDERS: Record<string, number[]> = {
 export const STUB_TITLES: readonly StubTitle[] = [
   {
     id: 1001,
+    seasons: { aired: 2, next: 'soon' },
     popularity: 40,
     mediaType: 'tv',
     title: 'The Long Harbor',
@@ -135,6 +139,7 @@ export const STUB_TITLES: readonly StubTitle[] = [
   },
   {
     id: 1009,
+    seasons: { aired: 1, next: 'undated' },
     popularity: 48,
     mediaType: 'tv',
     title: 'Static Bloom',
@@ -145,6 +150,7 @@ export const STUB_TITLES: readonly StubTitle[] = [
   },
   {
     id: 1010,
+    seasons: { aired: 3, ended: true },
     popularity: 85,
     mediaType: 'tv',
     title: 'Harbor Lights',
@@ -195,6 +201,33 @@ export const STUB_TITLES: readonly StubTitle[] = [
     offers: { US: { rent: [9] } },
   },
 ];
+
+/** The next season of a series that is "coming soon": about 40 days from today. */
+export const SOON_DAYS = 40;
+
+function dayFromToday(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** TMDB's series fields: status, seasons with air dates, and the next episode. */
+function seriesDetails(title: StubTitle) {
+  const { aired = 1, next, ended = false } = title.seasons ?? {};
+  const firstYear = Number(title.date.slice(0, 4)) - (aired - 1);
+  const seasons = Array.from({ length: aired }, (_, i) => ({
+    season_number: i + 1,
+    air_date: `${firstYear + i}${title.date.slice(4)}`,
+  }));
+  const premiere = next === 'soon' ? dayFromToday(SOON_DAYS) : null;
+  if (next) seasons.push({ season_number: aired + 1, air_date: premiere ?? '' });
+  return {
+    status: ended ? 'Ended' : 'Returning Series',
+    // TMDB lists an undated season with a null air date.
+    seasons: seasons.map((season) => ({ ...season, air_date: season.air_date || null })),
+    next_episode_to_air: premiere
+      ? { season_number: aired + 1, episode_number: 1, air_date: premiere }
+      : null,
+  };
+}
 
 const providerById = new Map(STUB_PROVIDERS.map((p) => [p.id, p]));
 
@@ -337,6 +370,7 @@ export function createTmdbStub(): TmdbStub {
           : { title: title.title, release_date: title.date }),
         poster_path: `/poster/${title.id}.svg`,
         overview: title.overview,
+        ...(title.mediaType === 'tv' ? seriesDetails(title) : {}),
         'watch/providers': { results },
       });
     }
