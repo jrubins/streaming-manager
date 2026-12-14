@@ -121,9 +121,7 @@ test.describe('plan page', () => {
   });
 
   test('suggests a bundle that beats separate subscriptions', async ({ page, api, capture }) => {
-    for (const providerKey of ['hulu', 'disney-plus', 'hbo-max']) {
-      await api.post('/services', { data: { providerKey } });
-    }
+    // Nothing subscribed yet: one bundle beats signing up for Hulu and HBO Max separately.
     await api.post('/watchlist', { data: { tmdbId: 1003, mediaType: 'tv' } }); // Hulu or Disney+
     await api.post('/watchlist', { data: { tmdbId: 1002, mediaType: 'tv' } }); // HBO Max
     await page.goto('/plan');

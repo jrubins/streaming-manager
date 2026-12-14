@@ -28,10 +28,6 @@ export const Default: Story = {
       }),
     );
     await expect(args.onChange).toHaveBeenCalledWith({ minStreams: 4 });
-    const saving = canvas.getByLabelText('Smallest saving worth a change');
-    await userEvent.clear(saving);
-    await userEvent.type(saving, '3.50{Enter}');
-    await expect(args.onChange).toHaveBeenCalledWith({ minSavingsCents: 350 });
   },
 };
 
@@ -43,7 +39,6 @@ export const Demanding: Story = {
       require4k: true,
       requireDownloads: true,
       suggestNewServices: false,
-      minSavingsCents: 500,
     },
   },
 };

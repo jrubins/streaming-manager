@@ -104,7 +104,6 @@ export function createHouseholdService(db: Db) {
       require4k: household.require4k,
       requireDownloads: household.requireDownloads,
       suggestNewServices: household.suggestNewServices,
-      minSavingsCents: household.minSavingsCents,
     };
   }
 

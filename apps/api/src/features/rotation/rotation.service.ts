@@ -111,7 +111,7 @@ export function createRotationService(
       id: -(10_000 + index),
       providerKeys: [key],
       watched: false,
-      channelName: nameOf(key),
+      channelName: `${nameOf(key)} every month`,
     }));
 
     return {

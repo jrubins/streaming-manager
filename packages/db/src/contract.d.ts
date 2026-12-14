@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'a56306fadf26e83d7f39c4a08192f4460cf0ab479a76d196907194699b1ad176'>;
+  StorageHashBase<'9b768979ebcc04198f2dc32db92ad91d1cc7d646bb8181ef37316cac2b90c718'>;
 export type ExecutionHash =
   ExecutionHashBase<'b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af'>;
 export type ProfileHash =
@@ -351,7 +351,6 @@ export namespace Models {
     id: FieldOutputTypes['public']['Household']['id'];
     inviteCode: FieldOutputTypes['public']['Household']['inviteCode'];
     memberships: FieldOutputTypes['public']['Household']['memberships'];
-    minSavingsCents: FieldOutputTypes['public']['Household']['minSavingsCents'];
     minStreams: FieldOutputTypes['public']['Household']['minStreams'];
     name: FieldOutputTypes['public']['Household']['name'];
     region: FieldOutputTypes['public']['Household']['region'];
@@ -522,16 +521,6 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
                   };
                   readonly many: { readonly elementNullable: false };
-                };
-                readonly minSavingsCents: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/int4@1', 200>;
-                  };
-                  readonly many: false;
                 };
                 readonly minStreams: {
                   readonly dataType: 'pg/int4';
@@ -1131,10 +1120,6 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
                 readonly many: { readonly elementNullable: false };
               };
-              readonly minSavingsCents: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
               readonly minStreams: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1225,7 +1210,6 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly inviteCode: { readonly column: 'inviteCode' };
                 readonly memberships: { readonly column: 'memberships' };
-                readonly minSavingsCents: { readonly column: 'minSavingsCents' };
                 readonly minStreams: { readonly column: 'minStreams' };
                 readonly name: { readonly column: 'name' };
                 readonly region: { readonly column: 'region' };

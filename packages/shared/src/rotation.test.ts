@@ -76,12 +76,14 @@ function run(
   offerings: OptimizerOffering[],
   shows: OptimizerShow[],
   preferences: Partial<Preferences> = {},
+  minSavingsCents?: number,
 ) {
   return optimizePlan({
     subscriptions,
     offerings,
     shows,
     preferences: { ...DEFAULT_PREFERENCES, ...preferences },
+    minSavingsCents,
   });
 }
 
@@ -162,7 +164,8 @@ describe('optimizePlan', () => {
       [sub('hulu', 'active', 'With ads', 1249), sub('disney-plus', 'active', 'Basic', 1249)],
       [HULU, DISNEY, BUNDLE],
       [show(['hulu']), show(['disney-plus'])],
-      { minSavingsCents: 0 },
+      {},
+      0,
     );
     expect(byKey(result)).toEqual({
       'disney-hulu-espn': 'subscribe:With ads',
@@ -178,7 +181,6 @@ describe('optimizePlan', () => {
       [sub('hulu', 'active', 'With ads', 1249), sub('disney-plus', 'active', 'Basic', 1249)],
       [HULU, DISNEY, BUNDLE],
       [show(['hulu']), show(['disney-plus'])],
-      { minSavingsCents: 200 },
     );
     expect(byKey(result)).toEqual({ 'disney-plus': 'keep:Basic', hulu: 'keep:With ads' });
     // Nor a plan switch that saves $1.
@@ -186,7 +188,6 @@ describe('optimizePlan', () => {
       [sub('netflix', 'active', 'Standard', 999)],
       [NETFLIX],
       [show(['netflix'])],
-      { minSavingsCents: 200 },
     );
     expect(netflix.entries[0]?.planChange).toBe(false);
   });

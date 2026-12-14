@@ -103,4 +103,31 @@ test.describe('watch plan', () => {
       await expect(watching.getByText('Harbor Lights')).toBeVisible();
     });
   });
+
+  test('keeps a service every month from the Every month card', async ({ page, api, capture }) => {
+    await api.post('/services', { data: { providerKey: 'hulu' } });
+    await page.goto('/plan');
+    await expect(page.getByRole('row', { name: /Hulu/ })).toContainText('Pause');
+
+    await page.goto('/');
+    const card = page.getByRole('region', { name: 'Every month' });
+    await card.getByRole('button', { name: 'Add a service' }).click();
+    await page.getByRole('searchbox', { name: 'Find a service' }).fill('hul');
+    await page.getByRole('button', { name: 'Keep Hulu every month' }).click();
+    await expect(card.getByRole('list', { name: 'Services wanted every month' })).toContainText(
+      'Hulu',
+    );
+    await page.waitForLoadState('networkidle');
+    await capture('watch-plan-every-month');
+
+    await page.goto('/plan');
+    const hulu = page.getByRole('row', { name: /Hulu/ });
+    await expect(hulu).toContainText('Hulu every month');
+    await expect(hulu).toContainText('Keep');
+
+    // And back: no longer wanted, so paused again.
+    await page.goto('/');
+    await card.getByRole('button', { name: 'Stop keeping Hulu every month' }).click();
+    await expect(card.getByText(/Services you want every month/)).toBeVisible();
+  });
 });
