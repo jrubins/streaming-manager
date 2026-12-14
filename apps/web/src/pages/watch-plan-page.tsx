@@ -282,7 +282,7 @@ export function WatchPlanPage() {
                 Services {current ? 'this month' : `in ${monthName(month.month)}`}
               </h3>
               <MonthServices
-                everyMonth={new Set(plan.everyMonth.map((s) => s.key))}
+                everyMonth={plan.everyMonth}
                 month={month.month}
                 entries={month.entries}
                 current={current}
