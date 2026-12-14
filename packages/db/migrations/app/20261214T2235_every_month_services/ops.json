@@ -1,0 +1,189 @@
+[
+  {
+    "id": "column.public.Household.everyMonth",
+    "label": "Add column \"everyMonth\" to \"Household\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "everyMonth",
+        "table": "Household"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"everyMonth\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Household",
+          "everyMonth"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"everyMonth\" on \"Household\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"everyMonth\"",
+        "sql": "ALTER TABLE \"public\".\"Household\" ADD COLUMN \"everyMonth\" text[] DEFAULT '{}' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"everyMonth\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Household",
+          "everyMonth"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"everyMonth\" on \"Household\""
+        }
+      },
+      {
+        "description": "verify column \"everyMonth\" has type \"text[]\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Household",
+          "everyMonth",
+          "text[]"
+        ]
+      },
+      {
+        "description": "verify column \"everyMonth\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Household",
+          "everyMonth",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Household.minSavingsCents",
+    "label": "Add column \"minSavingsCents\" to \"Household\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "minSavingsCents",
+        "table": "Household"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"minSavingsCents\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Household",
+          "minSavingsCents"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"minSavingsCents\" on \"Household\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"minSavingsCents\"",
+        "sql": "ALTER TABLE \"public\".\"Household\" ADD COLUMN \"minSavingsCents\" int4 DEFAULT 200 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"minSavingsCents\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Household",
+          "minSavingsCents"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"minSavingsCents\" on \"Household\""
+        }
+      },
+      {
+        "description": "verify column \"minSavingsCents\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Household",
+          "minSavingsCents",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"minSavingsCents\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Household",
+          "minSavingsCents",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Household.Household_everyMonth_elem_not_null_a96b4282",
+    "label": "Add check constraint \"Household_everyMonth_elem_not_null_a96b4282\" on \"Household\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Household_everyMonth_elem_not_null_a96b4282",
+        "table": "Household"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Household_everyMonth_elem_not_null_a96b4282\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Household_everyMonth_elem_not_null_a96b4282",
+          "public",
+          "\"public\".\"Household\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Household_everyMonth_elem_not_null_a96b4282\" on \"Household\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Household_everyMonth_elem_not_null_a96b4282\"",
+        "sql": "ALTER TABLE \"public\".\"Household\" ADD CONSTRAINT \"Household_everyMonth_elem_not_null_a96b4282\" CHECK (array_position(\"everyMonth\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"Household_everyMonth_elem_not_null_a96b4282\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "Household_everyMonth_elem_not_null_a96b4282",
+          "public",
+          "\"public\".\"Household\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

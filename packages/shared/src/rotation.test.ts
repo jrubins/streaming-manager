@@ -162,6 +162,7 @@ describe('optimizePlan', () => {
       [sub('hulu', 'active', 'With ads', 1249), sub('disney-plus', 'active', 'Basic', 1249)],
       [HULU, DISNEY, BUNDLE],
       [show(['hulu']), show(['disney-plus'])],
+      { minSavingsCents: 0 },
     );
     expect(byKey(result)).toEqual({
       'disney-hulu-espn': 'subscribe:With ads',
@@ -169,6 +170,25 @@ describe('optimizePlan', () => {
       hulu: 'pause',
     });
     expect(result.plannedCostCents).toBe(2199);
+  });
+
+  it('makes no change that saves less than the smallest saving worth one, per change', () => {
+    // The bundle saves $2.99 a month but takes 3 changes: not worth it at $2 a change.
+    const result = run(
+      [sub('hulu', 'active', 'With ads', 1249), sub('disney-plus', 'active', 'Basic', 1249)],
+      [HULU, DISNEY, BUNDLE],
+      [show(['hulu']), show(['disney-plus'])],
+      { minSavingsCents: 200 },
+    );
+    expect(byKey(result)).toEqual({ 'disney-plus': 'keep:Basic', hulu: 'keep:With ads' });
+    // Nor a plan switch that saves $1.
+    const netflix = run(
+      [sub('netflix', 'active', 'Standard', 999)],
+      [NETFLIX],
+      [show(['netflix'])],
+      { minSavingsCents: 200 },
+    );
+    expect(netflix.entries[0]?.planChange).toBe(false);
   });
 
   it('keeps a subscribed bundle for titles on any of its services', () => {

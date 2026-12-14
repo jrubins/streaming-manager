@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7f84cbad4a188222e341f7bf4f7f202ef3e6b8d2f53637b413886d151a1fc08e'>;
+  StorageHashBase<'a56306fadf26e83d7f39c4a08192f4460cf0ab479a76d196907194699b1ad176'>;
 export type ExecutionHash =
   ExecutionHashBase<'b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af'>;
 export type ProfileHash =
@@ -347,9 +347,11 @@ export namespace Models {
     allowAds: FieldOutputTypes['public']['Household']['allowAds'];
     channels: FieldOutputTypes['public']['Household']['channels'];
     createdAt: FieldOutputTypes['public']['Household']['createdAt'];
+    everyMonth: FieldOutputTypes['public']['Household']['everyMonth'];
     id: FieldOutputTypes['public']['Household']['id'];
     inviteCode: FieldOutputTypes['public']['Household']['inviteCode'];
     memberships: FieldOutputTypes['public']['Household']['memberships'];
+    minSavingsCents: FieldOutputTypes['public']['Household']['minSavingsCents'];
     minStreams: FieldOutputTypes['public']['Household']['minStreams'];
     name: FieldOutputTypes['public']['Household']['name'];
     region: FieldOutputTypes['public']['Household']['region'];
@@ -485,6 +487,16 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly everyMonth: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
+                  };
+                  readonly many: { readonly elementNullable: false };
+                };
                 readonly id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -510,6 +522,16 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
                   };
                   readonly many: { readonly elementNullable: false };
+                };
+                readonly minSavingsCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 200>;
+                  };
+                  readonly many: false;
                 };
                 readonly minStreams: {
                   readonly dataType: 'pg/int4';
@@ -1091,6 +1113,11 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly everyMonth: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1103,6 +1130,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
                 readonly many: { readonly elementNullable: false };
+              };
+              readonly minSavingsCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly minStreams: {
                 readonly nullable: false;
@@ -1190,9 +1221,11 @@ type ContractBase = Omit<
                 readonly allowAds: { readonly column: 'allowAds' };
                 readonly channels: { readonly column: 'channels' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly everyMonth: { readonly column: 'everyMonth' };
                 readonly id: { readonly column: 'id' };
                 readonly inviteCode: { readonly column: 'inviteCode' };
                 readonly memberships: { readonly column: 'memberships' };
+                readonly minSavingsCents: { readonly column: 'minSavingsCents' };
                 readonly minStreams: { readonly column: 'minStreams' };
                 readonly name: { readonly column: 'name' };
                 readonly region: { readonly column: 'region' };

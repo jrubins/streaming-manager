@@ -13,6 +13,8 @@ export const PreferencesSchema = z.object({
   requireDownloads: z.boolean(),
   /** Consider services (and bundles) the household doesn't have yet. */
   suggestNewServices: z.boolean(),
+  /** The smallest monthly saving worth a change (a pause, resume or switch), in cents. */
+  minSavingsCents: z.number().int().min(0).max(10_000),
 });
 export type Preferences = z.infer<typeof PreferencesSchema>;
 
@@ -25,6 +27,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   require4k: false,
   requireDownloads: false,
   suggestNewServices: true,
+  minSavingsCents: 200,
 };
 
 /** Whether a plan meets the household's preferences. */

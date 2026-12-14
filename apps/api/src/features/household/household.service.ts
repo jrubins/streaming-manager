@@ -4,6 +4,7 @@ import type {
   Household,
   HouseholdMember,
   JoinHousehold,
+  EveryMonth,
   HouseholdChannels,
   HouseholdMemberships,
   Preferences,
@@ -36,6 +37,7 @@ function newInviteCode(): string {
 export function createHouseholdService(db: Db) {
   const Household = db.orm.public.Household;
   const Member = db.orm.public.HouseholdMember;
+  const Services = db.orm.public.Service;
 
   async function createFor(userId: string, displayName: string | null): Promise<void> {
     const household = await Household.create({
@@ -102,6 +104,7 @@ export function createHouseholdService(db: Db) {
       require4k: household.require4k,
       requireDownloads: household.requireDownloads,
       suggestNewServices: household.suggestNewServices,
+      minSavingsCents: household.minSavingsCents,
     };
   }
 
@@ -175,6 +178,33 @@ export function createHouseholdService(db: Db) {
       const memberships = [...new Set(input.memberships)].sort();
       await Household.where({ id: member.householdId }).update({ memberships });
       return { memberships };
+    },
+
+    /**
+     * Services the household wants every month. Subscriptions marked "always keep" before this
+     * list existed move into it the first time it's read.
+     */
+    async everyMonth(userId: string): Promise<EveryMonth> {
+      const member = await membership(userId);
+      const household = await Household.where({ id: member.householdId }).first();
+      if (!household) throw notFound('Household not found');
+      const kept = await Services.where({ householdId: household.id, alwaysKeep: true })
+        .limit(100)
+        .all();
+      if (kept.length === 0) return { services: [...household.everyMonth] };
+      const services = [...new Set([...household.everyMonth, ...kept.map((s) => s.providerKey)])];
+      await Household.where({ id: household.id }).update({ everyMonth: services });
+      await Services.where({ householdId: household.id, alwaysKeep: true }).updateAll({
+        alwaysKeep: false,
+      });
+      return { services };
+    },
+
+    async setEveryMonth(userId: string, input: EveryMonth): Promise<EveryMonth> {
+      const member = await membership(userId);
+      const services = [...new Set(input.services)];
+      await Household.where({ id: member.householdId }).update({ everyMonth: services });
+      return { services };
     },
 
     /** Keys of the live channels and league passes the household needs. */

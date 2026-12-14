@@ -179,3 +179,31 @@ describe('household API', () => {
     expect((await household(owner.auth)).members.map((m) => m.userId)).toEqual([owner.userId]);
   });
 });
+
+describe('every month', () => {
+  it('saves the services wanted every month, taking over always-kept subscriptions', async () => {
+    const userId = uniqueUserId();
+    const auth = await bearer(userId);
+    const res = await request(app)
+      .post('/services')
+      .set('Authorization', auth)
+      .send({ providerKey: 'netflix' })
+      .expect(201);
+    // Marked "always keep" before the every-month list existed.
+    await db.orm.public.Service.where({ id: (res.body as { id: number }).id }).update({
+      alwaysKeep: true,
+    });
+    const read = await request(app)
+      .get('/household/every-month')
+      .set('Authorization', auth)
+      .expect(200);
+    expect(read.body).toEqual({ services: ['netflix'] });
+
+    const saved = await request(app)
+      .put('/household/every-month')
+      .set('Authorization', auth)
+      .send({ services: ['disney-plus', 'netflix', 'disney-plus'] })
+      .expect(200);
+    expect(saved.body).toEqual({ services: ['disney-plus', 'netflix'] });
+  });
+});

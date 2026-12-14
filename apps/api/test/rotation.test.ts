@@ -82,22 +82,41 @@ describe('rotation plan', () => {
     });
   });
 
-  it('keeps a service marked always keep, even when the list does not need it', async () => {
+  it('keeps a service wanted every month, even when the list does not need it', async () => {
     const auth = await bearer(uniqueUserId());
-    const hulu = ServiceSchema.parse(await post(auth, '/services', { providerKey: 'hulu' }));
+    await post(auth, '/services', { providerKey: 'hulu' });
     expect(entry(await plan(auth), 'hulu')?.state).toBe('pause');
 
-    const res = await request(app)
-      .patch(`/services/${hulu.id}`)
+    await request(app)
+      .put('/household/every-month')
       .set('Authorization', auth)
-      .send({ alwaysKeep: true })
+      .send({ services: ['hulu'] })
       .expect(200);
-    expect(ServiceSchema.parse(res.body).alwaysKeep).toBe(true);
     expect(entry(await plan(auth), 'hulu')).toMatchObject({
       state: 'keep',
       plannedCostCents: 1249,
-      service: { alwaysKeep: true },
     });
+  });
+
+  it('covers a service wanted every month with a bundle, or alone when worth it', async () => {
+    const auth = await bearer(uniqueUserId());
+    await post(auth, '/services', { providerKey: 'disney-hulu' }); // Basic $12.99
+    await request(app)
+      .put('/household/every-month')
+      .set('Authorization', auth)
+      .send({ services: ['disney-plus'] })
+      .expect(200);
+    // Disney+ alone ($12.49) saves $0.50 for two changes: under the $2 a change default.
+    expect(entry(await plan(auth), 'disney-hulu')?.state).toBe('keep');
+
+    await request(app)
+      .patch('/household/preferences')
+      .set('Authorization', auth)
+      .send({ minSavingsCents: 0 })
+      .expect(200);
+    const p = await plan(auth);
+    expect(entry(p, 'disney-hulu')?.state).toBe('pause');
+    expect(entry(p, 'disney-plus')).toMatchObject({ state: 'subscribe', channels: ['Disney+'] });
   });
 
   it('leaves out a caught-up series until its next season', async () => {
@@ -134,6 +153,12 @@ describe('rotation plan', () => {
 
   it('suggests a bundle that beats separate subscriptions', async () => {
     const auth = await bearer(uniqueUserId());
+    // Any saving is worth a change here, to test the cheapest set.
+    await request(app)
+      .patch('/household/preferences')
+      .set('Authorization', auth)
+      .send({ minSavingsCents: 0 })
+      .expect(200);
     await post(auth, '/services', { providerKey: 'hulu' });
     await post(auth, '/services', { providerKey: 'disney-plus' });
     await post(auth, '/services', { providerKey: 'hbo-max' });

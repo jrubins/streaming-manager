@@ -3,6 +3,7 @@ import {
   CatalogProviderSchema,
   ChannelCatalogSchema,
   CreateServiceSchema,
+  EveryMonthSchema,
   ScheduleTitleSchema,
   WatchPlanQuerySchema,
   WatchPlanSchema,
@@ -140,6 +141,20 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       annotations: { readOnlyHint: true },
     },
     async ({ months }) => result(await services.watchPlan.plan(userId, months)),
+  );
+
+  server.registerTool(
+    'set_every_month',
+    {
+      title: 'Set the services wanted every month',
+      description:
+        'Replace the list of services (provider keys, e.g. disney-plus) the household wants every ' +
+        'month. Each month the plan covers each one the cheapest way: on its own, or in a bundle ' +
+        'that includes it.',
+      inputSchema: EveryMonthSchema,
+      outputSchema: EveryMonthSchema,
+    },
+    async (input) => result(await services.households.setEveryMonth(userId, input)),
   );
 
   server.registerTool(

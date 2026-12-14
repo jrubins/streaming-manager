@@ -114,7 +114,10 @@ export function createWatchPlanService(
     return {
       months: result,
       unscheduled: available.filter((show) => monthOf(show) === null),
-      everyMonth: inputs.subscriptions.filter((s) => s.alwaysKeep),
+      everyMonth: inputs.everyMonth.map((key) => {
+        const offering = inputs.offerings.find((o) => o.key === key);
+        return { key, name: offering?.name ?? key, logoUrl: offering?.logoUrl ?? null };
+      }),
       totalCents,
       keepAllTotalCents: keepAllCents * months.length,
       savingsCents: keepAllCents * months.length - totalCents,
