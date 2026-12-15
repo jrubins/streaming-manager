@@ -41,6 +41,7 @@ export function storyShow(
     watched: false,
     providerKeys: ['netflix'],
     seasonsWatched: 0,
+    started: false,
     seasons: null,
     providersRefreshedAt: created,
     createdAt: created,

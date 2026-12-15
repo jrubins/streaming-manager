@@ -24,6 +24,7 @@ interface ShowRow {
   providersRegion: string;
   providersRefreshedAt: Date;
   seasonsWatched: number;
+  started: boolean;
   seasonsAired: number | null;
   nextSeason: number | null;
   nextSeasonAirDate: string | null;
@@ -59,6 +60,7 @@ export function createWatchlistService(db: Db, households: HouseholdService, tmd
     watched: row.watched,
     providerKeys: [...row.providerKeys],
     seasonsWatched: row.seasonsWatched,
+    started: row.started,
     seasons:
       row.mediaType === 'tv' && row.seasonsAired !== null
         ? {

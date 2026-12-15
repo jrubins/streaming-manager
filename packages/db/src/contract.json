@@ -793,6 +793,13 @@
                   "kind": "scalar"
                 }
               },
+              "started": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "title": {
                 "nullable": false,
                 "type": {
@@ -909,6 +916,9 @@
                 },
                 "seasonsWatched": {
                   "column": "seasonsWatched"
+                },
+                "started": {
+                  "column": "started"
                 },
                 "title": {
                   "column": "title"
@@ -1585,6 +1595,15 @@
                   },
                   "nullable": false
                 },
+                "started": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "title": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1704,7 +1723,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9b768979ebcc04198f2dc32db92ad91d1cc7d646bb8181ef37316cac2b90c718"
+    "storageHash": "f5451e8b0875cc067d82090e147feac7e3e38ab98a01dd242680224d69768fe6"
   },
   "execution": {
     "executionHash": "b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af",

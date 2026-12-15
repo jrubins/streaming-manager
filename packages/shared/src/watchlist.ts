@@ -24,8 +24,10 @@ export const WatchlistShowSchema = z.object({
   watched: z.boolean(),
   /** Services it streams on by subscription (not rent or buy), as provider keys. */
   providerKeys: z.string().array(),
-  /** Seasons of a series the household has finished (0: not started). */
+  /** Seasons of a series the household has finished. */
   seasonsWatched: z.number().int(),
+  /** The household has started the series: with no season finished, it's on season 1. */
+  started: z.boolean(),
   /** A series' seasons from TMDB; null for a movie, or before they're known. */
   seasons: SeasonInfoSchema.nullable(),
   providersRefreshedAt: z.iso.datetime(),
@@ -44,6 +46,8 @@ export const UpdateWatchlistShowSchema = z
     watched: z.boolean(),
     /** Seasons finished; the next one is the one being watched. */
     seasonsWatched: z.number().int().min(0).max(200),
+    /** Started: on season 1 with no season finished, rather than not started. */
+    started: z.boolean(),
   })
   .partial()
   .refine((input) => Object.keys(input).length > 0, 'Nothing to update');
@@ -67,15 +71,18 @@ export type ShowStatus =
   | { kind: 'caught-up'; nextSeason: number | null; returns: string | null }
   | { kind: 'finished' };
 
-export function showStatus(
-  show: Pick<WatchlistShow, 'mediaType' | 'watched' | 'seasonsWatched' | 'seasons'>,
-): ShowStatus {
+/** What a title's status depends on; `started` is optional (false when left out). */
+type StatusInput = Pick<WatchlistShow, 'mediaType' | 'watched' | 'seasonsWatched' | 'seasons'> & {
+  started?: boolean;
+};
+
+export function showStatus(show: StatusInput): ShowStatus {
   if (show.watched) return { kind: 'finished' };
   if (show.mediaType === 'movie') return { kind: 'movie' };
   const { seasons, seasonsWatched } = show;
   // Seasons not known yet: treat it as still being watched.
   if (seasons === null || seasonsWatched < seasons.aired) {
-    return seasonsWatched === 0
+    return seasonsWatched === 0 && !show.started
       ? { kind: 'not-started' }
       : { kind: 'watching', season: seasonsWatched + 1 };
   }
@@ -91,10 +98,7 @@ export function showStatus(
  * When a title has something to watch: `today` for now, the day its next season starts for a
  * caught-up series, or null when there's nothing to watch (finished, or no return date yet).
  */
-export function availableFrom(
-  show: Pick<WatchlistShow, 'mediaType' | 'watched' | 'seasonsWatched' | 'seasons'>,
-  today: string,
-): string | null {
+export function availableFrom(show: StatusInput, today: string): string | null {
   const status = showStatus(show);
   if (status.kind === 'finished') return null;
   if (status.kind === 'caught-up') {

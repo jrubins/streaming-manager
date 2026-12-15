@@ -68,6 +68,10 @@ export function MonthList({
                   <span className="block text-xs font-medium text-keep tabular-nums">
                     saves {formatPrice(m.savingsCents)}
                   </span>
+                ) : m.savingsCents < 0 ? (
+                  <span className="block text-xs text-muted-foreground tabular-nums">
+                    {formatPrice(-m.savingsCents)} more
+                  </span>
                 ) : null}
               </span>
             </button>

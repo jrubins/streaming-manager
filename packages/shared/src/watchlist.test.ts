@@ -14,6 +14,11 @@ describe('show status', () => {
     const seasons = { aired: 3, next: { number: 4, airDate: '2027-01-16' }, ended: false };
     expect(showStatus(series(0, seasons))).toEqual({ kind: 'not-started' });
     expect(showStatus(series(1, seasons))).toEqual({ kind: 'watching', season: 2 });
+    // Started with no season finished: on season 1.
+    expect(showStatus({ ...series(0, seasons), started: true })).toEqual({
+      kind: 'watching',
+      season: 1,
+    });
     expect(showStatus(series(3, seasons))).toEqual({
       kind: 'caught-up',
       nextSeason: 4,

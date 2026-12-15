@@ -27,6 +27,9 @@ const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', t
 const monthOnly = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' });
 const asDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
+/** The season picker's value for a series not started (seasonsWatched 0 is "On season 1"). */
+const NOT_STARTED = 'not-started';
+
 /** One segment per aired season, filled once watched, and a dashed one for the next season. */
 function SeasonBar({ show }: { show: WatchlistShow }) {
   if (!show.seasons || show.seasons.aired === 0) return null;
@@ -135,9 +138,19 @@ export function WatchlistRow({
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {show.mediaType === 'tv' && aired !== null && aired > 0 && !show.watched ? (
             <Select
-              value={String(Math.min(show.seasonsWatched, aired))}
+              value={
+                show.seasonsWatched === 0 && !show.started
+                  ? NOT_STARTED
+                  : String(Math.min(show.seasonsWatched, aired))
+              }
               disabled={pending}
-              onValueChange={(value) => onChange({ seasonsWatched: Number(value) })}
+              onValueChange={(value) =>
+                onChange(
+                  value === NOT_STARTED
+                    ? { seasonsWatched: 0, started: false }
+                    : { seasonsWatched: Number(value), started: true },
+                )
+              }
             >
               <SelectTrigger
                 size="sm"
@@ -147,16 +160,13 @@ export function WatchlistRow({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {/* Newest first: Caught up, then the latest season, down to Not started. */}
+                {/* Newest first: Caught up, the latest season down to season 1, Not started. */}
                 {Array.from({ length: aired + 1 }, (_, i) => aired - i).map((watched) => (
                   <SelectItem key={watched} value={String(watched)}>
-                    {watched === 0
-                      ? 'Not started'
-                      : watched === aired
-                        ? 'Caught up'
-                        : `On season ${watched + 1}`}
+                    {watched === aired ? 'Caught up' : `On season ${watched + 1}`}
                   </SelectItem>
                 ))}
+                <SelectItem value={NOT_STARTED}>Not started</SelectItem>
               </SelectContent>
             </Select>
           ) : null}
@@ -165,7 +175,7 @@ export function WatchlistRow({
               size="sm"
               variant="outline"
               disabled={pending}
-              onClick={() => onChange({ seasonsWatched: show.seasonsWatched + 1 })}
+              onClick={() => onChange({ seasonsWatched: show.seasonsWatched + 1, started: true })}
             >
               <Check aria-hidden />
               Finished season {show.seasonsWatched + 1}

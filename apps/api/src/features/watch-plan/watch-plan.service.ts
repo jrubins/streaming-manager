@@ -91,19 +91,14 @@ export function createWatchPlanService(
       return { month, shows, entries, uncovered: plan.uncovered, costCents: plan.plannedCostCents };
     });
 
-    // Keeping everything: every service the household has, and every one the plan adds.
-    const prices = new Map<string, number>();
-    for (const s of inputs.subscriptions) {
-      prices.set(s.providerKey, s.perk ? s.perk.monthlyPriceCents : (s.monthlyPriceCents ?? 0));
-    }
-    for (const { entries } of planned) {
-      for (const entry of entries) {
-        if (!prices.has(entry.offering.key) && entry.plannedCostCents !== null) {
-          prices.set(entry.offering.key, entry.plannedCostCents);
-        }
-      }
-    }
-    const keepAllCents = [...prices.values()].reduce((sum, cents) => sum + cents, 0);
+    // The baseline is today's bill: every active subscription at what it costs now. Services
+    // the plan adds aren't in it (they're a cost of the plan), so a month can cost more.
+    const keepAllCents = inputs.subscriptions
+      .filter((s) => s.status === 'active')
+      .reduce(
+        (sum, s) => sum + (s.perk ? s.perk.monthlyPriceCents : (s.monthlyPriceCents ?? 0)),
+        0,
+      );
 
     const result: WatchPlanMonth[] = planned.map((month) => ({
       ...month,

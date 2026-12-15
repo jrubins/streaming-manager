@@ -107,6 +107,8 @@ model WatchlistShow {
   addedByUserId        String
   // Seasons the household has finished (series only).
   seasonsWatched       Int                @default(0)
+  // Started the series: on season 1 even with no season finished.
+  started              Boolean            @default(false)
   // From TMDB, refreshed with providers: seasons aired, the next season and its first air
   // date (YYYY-MM-DD) when announced, and whether the series has ended. Null until fetched.
   seasonsAired         Int?
