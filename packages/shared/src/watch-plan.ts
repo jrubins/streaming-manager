@@ -20,8 +20,9 @@ export const WatchPlanMonthSchema = z.object({
   /** Scheduled titles no service in the plan can carry. */
   uncovered: WatchlistShowSchema.array(),
   costCents: z.number().int(),
-  /** What keeping every service would cost that month. */
+  /** Today's bill: every active subscription, as it costs now. */
   keepAllCents: z.number().int(),
+  /** Today's bill less the month's cost; negative when the month costs more. */
   savingsCents: z.number().int(),
 });
 export type WatchPlanMonth = z.infer<typeof WatchPlanMonthSchema>;

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9b768979ebcc04198f2dc32db92ad91d1cc7d646bb8181ef37316cac2b90c718'>;
+  StorageHashBase<'f5451e8b0875cc067d82090e147feac7e3e38ab98a01dd242680224d69768fe6'>;
 export type ExecutionHash =
   ExecutionHashBase<'b0f283b523353a1299f3760731c4628e4ffe9ae5d0e7388fbe88532b35c8d6af'>;
 export type ProfileHash =
@@ -417,6 +417,7 @@ export namespace Models {
     providersRegion: FieldOutputTypes['public']['WatchlistShow']['providersRegion'];
     seasonsAired: FieldOutputTypes['public']['WatchlistShow']['seasonsAired'];
     seasonsWatched: FieldOutputTypes['public']['WatchlistShow']['seasonsWatched'];
+    started: FieldOutputTypes['public']['WatchlistShow']['started'];
     title: FieldOutputTypes['public']['WatchlistShow']['title'];
     tmdbId: FieldOutputTypes['public']['WatchlistShow']['tmdbId'];
     updatedAt: FieldOutputTypes['public']['WatchlistShow']['updatedAt'];
@@ -878,6 +879,16 @@ type ContractBase = Omit<
                   readonly default: {
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly started: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
                   };
                   readonly many: false;
                 };
@@ -1442,6 +1453,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly started: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly title: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1511,6 +1526,7 @@ type ContractBase = Omit<
                 readonly providersRegion: { readonly column: 'providersRegion' };
                 readonly seasonsAired: { readonly column: 'seasonsAired' };
                 readonly seasonsWatched: { readonly column: 'seasonsWatched' };
+                readonly started: { readonly column: 'started' };
                 readonly title: { readonly column: 'title' };
                 readonly tmdbId: { readonly column: 'tmdbId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };

@@ -50,3 +50,17 @@ export const Remove: Story = {
     await expect(args.onRemove).toHaveBeenCalledWith(expect.objectContaining({ name: 'Netflix' }));
   },
 };
+
+/** A service that comes free with another plan: its plan price, and what the household pays. */
+export const FreeWithAPerk: Story = {
+  args: {
+    services: [
+      SERVICES.netflix,
+      { ...SERVICES.hulu, perk: { via: 'Xfinity', monthlyPriceCents: 0, endsOn: null } },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const table = within(within(canvasElement).getByRole('table'));
+    await expect(table.getByText('You pay $0.00')).toBeInTheDocument();
+  },
+};

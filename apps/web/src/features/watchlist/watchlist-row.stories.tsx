@@ -32,12 +32,56 @@ export const Watching: Story = {
       'On season 4',
       'On season 3',
       'On season 2',
+      'On season 1',
       'Not started',
     ]);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(body.queryByRole('listbox')).not.toBeInTheDocument());
     await userEvent.click(canvas.getByRole('button', { name: 'Finished season 2' }));
-    await expect(args.onChange).toHaveBeenCalledWith({ seasonsWatched: 2 });
+    await expect(args.onChange).toHaveBeenCalledWith({ seasonsWatched: 2, started: true });
+  },
+};
+
+/** A one-season series can be in progress too: "On season 1", not "Not started". */
+export const StartedTheOnlySeason: Story = {
+  args: {
+    show: storyShow({
+      id: 5,
+      title: 'Pluribus',
+      seasons: { aired: 1, next: null, ended: false },
+    }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('combobox', { name: 'Where you are in Pluribus' }));
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(body.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Caught up',
+      'On season 1',
+      'Not started',
+    ]);
+    await userEvent.click(body.getByRole('option', { name: 'On season 1' }));
+    await expect(args.onChange).toHaveBeenCalledWith({ seasonsWatched: 0, started: true });
+    await waitFor(() => expect(body.queryByRole('listbox')).not.toBeInTheDocument());
+  },
+};
+
+/** Started, no season finished: watching season 1. */
+export const OnSeasonOne: Story = {
+  args: {
+    show: storyShow({
+      id: 6,
+      title: 'Pluribus',
+      started: true,
+      seasons: { aired: 1, next: null, ended: false },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('On season 1 of 1')).toBeInTheDocument();
+    await expect(
+      canvas.getByRole('combobox', { name: 'Where you are in Pluribus' }),
+    ).toHaveTextContent('On season 1');
   },
 };
 

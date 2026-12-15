@@ -80,9 +80,16 @@ export function WatchPlanPage() {
               <p className="text-lg font-semibold tabular-nums">{formatPrice(plan.totalCents)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">vs keeping everything</p>
-              <p className="text-lg font-semibold text-keep tabular-nums">
-                {plan.savingsCents > 0 ? `−${formatPrice(plan.savingsCents)}` : formatPrice(0)}
+              <p className="text-xs text-muted-foreground">
+                {plan.savingsCents >= 0 ? 'Saves vs today' : 'More than today'}
+              </p>
+              <p
+                className={cn(
+                  'text-lg font-semibold tabular-nums',
+                  plan.savingsCents > 0 && 'text-keep',
+                )}
+              >
+                {formatPrice(Math.abs(plan.savingsCents))}
               </p>
             </div>
           </div>
@@ -200,7 +207,13 @@ export function WatchPlanPage() {
                 </p>
                 {month.savingsCents > 0 ? (
                   <p className="text-sm text-keep">
-                    saves {formatPrice(month.savingsCents)} vs keeping everything
+                    saves {formatPrice(month.savingsCents)} vs today's{' '}
+                    {formatPrice(month.keepAllCents)}
+                  </p>
+                ) : month.savingsCents < 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {formatPrice(-month.savingsCents)} more than today's{' '}
+                    {formatPrice(month.keepAllCents)}
                   </p>
                 ) : null}
               </div>

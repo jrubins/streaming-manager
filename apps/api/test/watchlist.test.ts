@@ -1,6 +1,7 @@
 import {
   ApiErrorSchema,
   TitleSearchResultSchema,
+  showStatus,
   WatchlistShowSchema,
   type WatchlistShow,
 } from '@app/shared';
@@ -81,6 +82,7 @@ describe('seasons', () => {
     const harbor = await add(auth, 1001, 'tv');
     expect(harbor).toMatchObject({
       seasonsWatched: 0,
+      started: false,
       seasons: { aired: 2, next: { number: 3 }, ended: false },
     });
     expect(harbor.seasons?.next?.airDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -90,6 +92,19 @@ describe('seasons', () => {
       .send({ seasonsWatched: 2 })
       .expect(200);
     expect(WatchlistShowSchema.parse(res.body).seasonsWatched).toBe(2);
+  });
+
+  it('can be on season 1 with no season finished', async () => {
+    const auth = await asNewUser();
+    const harbor = await add(auth, 1001, 'tv');
+    const res = await request(app)
+      .patch(`/watchlist/${harbor.id}`)
+      .set('Authorization', auth)
+      .send({ started: true })
+      .expect(200);
+    const show = WatchlistShowSchema.parse(res.body);
+    expect(show).toMatchObject({ seasonsWatched: 0, started: true });
+    expect(showStatus(show)).toEqual({ kind: 'watching', season: 1 });
   });
 
   it('has no seasons for a movie', async () => {

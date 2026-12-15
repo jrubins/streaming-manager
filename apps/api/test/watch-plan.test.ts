@@ -74,13 +74,12 @@ describe('watch plan', () => {
     expect(monthOf(p, thirdMonth)?.costCents).toBe(0);
     expect(p.unscheduled.map((s) => s.id)).not.toContain(harbor.id);
 
-    // Keeping everything is Netflix and Apple TV every month.
-    const keepAll = 899 + 1499;
-    expect(monthOf(p, thisMonth)).toMatchObject({
-      keepAllCents: keepAll,
-      savingsCents: keepAll - 899,
-    });
-    expect(p.keepAllTotalCents).toBe(keepAll * 4);
+    // Compared with today's bill (Netflix), not with also keeping what the plan adds.
+    expect(monthOf(p, thisMonth)).toMatchObject({ keepAllCents: 899, savingsCents: 0 });
+    // Apple TV instead of Netflix next month costs $6.00 more.
+    expect(monthOf(p, nextMonth)).toMatchObject({ costCents: 1499, savingsCents: 899 - 1499 });
+    expect(monthOf(p, thirdMonth)?.savingsCents).toBe(899);
+    expect(p.keepAllTotalCents).toBe(899 * 4);
     expect(p.savingsCents).toBe(p.keepAllTotalCents - p.totalCents);
 
     // Taking a title out of the plan makes it unscheduled again.
