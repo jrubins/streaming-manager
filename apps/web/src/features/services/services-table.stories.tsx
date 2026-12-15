@@ -61,6 +61,8 @@ export const FreeWithAPerk: Story = {
   },
   play: async ({ canvasElement }) => {
     const table = within(within(canvasElement).getByRole('table'));
-    await expect(table.getByText('You pay $0.00')).toBeInTheDocument();
+    // What they pay is the figure shown; the regular price stays editable.
+    await expect(table.getByText('$0.00')).toBeInTheDocument();
+    await expect(table.getByLabelText('Hulu regular price')).toHaveValue('12.49');
   },
 };

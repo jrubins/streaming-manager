@@ -279,31 +279,40 @@ function PriceInput({ service, onChange, pending }: ServiceControlsProps) {
     if (cents !== null && (!Number.isFinite(cents) || cents < 0)) return;
     if (cents !== service.monthlyPriceCents) onChange({ monthlyPriceCents: cents });
   }
-  // With a perk, the price is the plan's; what the household pays is the perk's.
+  // With a perk, what the household pays is the perk's price: that's the figure shown (and
+  // counted in the total); the plan's regular price, paid once the perk ends, stays editable.
   const paying = perkActive(service.perk, isoToday()) ? service.perk.monthlyPriceCents : null;
+  const input = (
+    <div className="relative">
+      <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground">
+        $
+      </span>
+      <Input
+        aria-label={`${service.name} ${paying === null ? 'monthly' : 'regular'} price`}
+        inputMode="decimal"
+        placeholder="0.00"
+        className={cn('pl-6 tabular-nums', paying === null ? 'h-8' : 'h-7 text-xs')}
+        value={price}
+        disabled={pending}
+        onChange={(event) => setPrice(event.target.value)}
+        onBlur={savePrice}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur();
+        }}
+      />
+    </div>
+  );
+  if (paying === null) return <div className="w-28">{input}</div>;
   return (
-    <div className="w-28">
-      <div className="relative">
-        <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground">
-          $
-        </span>
-        <Input
-          aria-label={`${service.name} monthly price`}
-          inputMode="decimal"
-          placeholder="0.00"
-          className="h-8 pl-6 tabular-nums"
-          value={price}
-          disabled={pending}
-          onChange={(event) => setPrice(event.target.value)}
-          onBlur={savePrice}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') event.currentTarget.blur();
-          }}
-        />
+    <div className="w-36">
+      <p className="text-sm font-semibold text-primary tabular-nums">
+        {formatPrice(paying)}
+        <span className="text-xs font-normal text-muted-foreground"> /mo now</span>
+      </p>
+      <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span aria-hidden>Regular</span>
+        {input}
       </div>
-      {paying !== null ? (
-        <p className="mt-1 text-xs font-medium text-primary">You pay {formatPrice(paying)}</p>
-      ) : null}
     </div>
   );
 }

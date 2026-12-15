@@ -5,6 +5,7 @@ import {
   isoToday,
   monthsFrom,
   optimizePlan,
+  type OptimizerSubscription,
   type Month,
   type RotationEntry,
   type RotationState,
@@ -40,10 +41,17 @@ export function createWatchPlanService(
     return new Map(items.map((item) => [item.showId, item.month]));
   }
 
-  /** One month's plan for the given titles. */
-  function planMonth(inputs: PlanInputs, shows: readonly WatchlistShow[]) {
-    const { subscriptions, offerings, channelNeeds, preferences } = inputs;
-    return splitNeeds(
+  /**
+   * One month's plan for the given titles, starting from what the household has going into
+   * the month (`subscriptions`), so a change is counted against the month before.
+   */
+  function planMonth(
+    inputs: PlanInputs,
+    shows: readonly WatchlistShow[],
+    subscriptions: MonthSubscription[],
+  ) {
+    const { offerings, channelNeeds, preferences } = inputs;
+    const plan = splitNeeds(
       optimizePlan({
         subscriptions,
         offerings,
@@ -51,6 +59,11 @@ export function createWatchPlanService(
         preferences,
       }),
     );
+    // Entries carry the household's own subscription, or none for one it doesn't have yet.
+    return {
+      ...plan,
+      entries: plan.entries.map((entry) => ({ ...entry, service: entry.service?.real ?? null })),
+    };
   }
 
   function build(inputs: PlanInputs, placed: Map<number, Month>, months: Month[]): WatchPlan {
@@ -59,7 +72,13 @@ export function createWatchPlanService(
     let before: ReadonlyMap<string, RotationEntry> | null = null;
     const planned = months.map((month) => {
       const shows = available.filter((show) => monthOf(show) === month);
-      const plan = planMonth(inputs, shows);
+      const plan = planMonth(
+        inputs,
+        shows,
+        before === null
+          ? inputs.subscriptions.map((real) => ({ ...real, real }))
+          : subscriptionsAfter(inputs, before),
+      );
       const inPlan = new Set(
         plan.entries.filter((e) => IN_PLAN.has(e.state)).map((e) => e.offering.key),
       );
@@ -171,7 +190,10 @@ export function createWatchPlanService(
         if (month === null) waiting.push(show);
         else byMonth.get(month)?.push(show);
       }
-      const cost = (shows: readonly WatchlistShow[]) => planMonth(inputs, shows).plannedCostCents;
+      // An estimate: each month's cost as if starting from today's subscriptions.
+      const today = inputs.subscriptions.map((real) => ({ ...real, real }));
+      const cost = (shows: readonly WatchlistShow[]) =>
+        planMonth(inputs, shows, today).plannedCostCents;
 
       // Oldest additions first, so long-waiting titles get the earliest months.
       waiting.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
@@ -231,6 +253,47 @@ function monthState(
   const had = before.has(entry.offering.key);
   if (inPlan) return had ? 'keep' : entry.service ? 'resume' : 'subscribe';
   return had ? 'pause' : 'paused';
+}
+
+/** A subscription as a month's plan starts from, with the household's own row (null for one
+ * a previous month started). */
+export type MonthSubscription = OptimizerSubscription & {
+  real: PlanInputs['subscriptions'][number] | null;
+};
+
+/**
+ * What the household has going into a month after the first: what the month before kept
+ * or started, on the plan it chose, and everything else paused.
+ */
+export function subscriptionsAfter(
+  inputs: PlanInputs,
+  before: ReadonlyMap<string, RotationEntry>,
+): MonthSubscription[] {
+  const own = inputs.subscriptions.map((real): MonthSubscription => {
+    const last = before.get(real.providerKey);
+    // A perk keeps the plan and price as they are.
+    const planned = last?.plan && !real.perk ? last : null;
+    return {
+      ...real,
+      real,
+      status: last ? 'active' : 'paused',
+      planName: planned?.plan?.name ?? real.planName,
+      monthlyPriceCents: planned ? planned.plannedCostCents : real.monthlyPriceCents,
+    };
+  });
+  const started = [...before.values()]
+    .filter((entry) => !inputs.subscriptions.some((s) => s.providerKey === entry.offering.key))
+    .map((entry, index): MonthSubscription => ({
+      id: -(index + 1),
+      providerKey: entry.offering.key,
+      planName: entry.plan?.name ?? null,
+      monthlyPriceCents: entry.plannedCostCents,
+      status: 'active',
+      perk: null,
+      alwaysKeep: inputs.everyMonth.includes(entry.offering.key),
+      real: null,
+    }));
+  return [...own, ...started];
 }
 
 export type WatchPlanService = ReturnType<typeof createWatchPlanService>;

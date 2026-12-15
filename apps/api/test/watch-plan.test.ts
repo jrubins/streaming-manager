@@ -1,6 +1,8 @@
 import {
   ApiErrorSchema,
   currentMonth,
+  DEFAULT_PREFERENCES,
+  ServiceSchema,
   monthsFrom,
   WatchlistShowSchema,
   WatchPlanSchema,
@@ -8,6 +10,7 @@ import {
 } from '@app/shared';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
+import { subscriptionsAfter } from '../src/features/watch-plan/watch-plan.service.ts';
 import { bearer, createTestApp, uniqueUserId } from './helpers.ts';
 import { SOON_DAYS } from './tmdb-stub.ts';
 
@@ -85,6 +88,47 @@ describe('watch plan', () => {
     // Taking a title out of the plan makes it unscheduled again.
     await schedule(auth, orchard.id, null);
     expect((await plan(auth)).unscheduled.map((s) => s.id)).toContain(orchard.id);
+  });
+
+  it('plans a month from what the month before left, not from today', async () => {
+    const auth = await bearer(uniqueUserId());
+    const netflix = ServiceSchema.parse(
+      await post(auth, '/services', { providerKey: 'netflix', planName: 'Standard with ads' }),
+    );
+    const orchard = await addShow(auth, 1005); // On Apple TV.
+    await schedule(auth, orchard.id, thisMonth);
+    const first = monthOf(await plan(auth), thisMonth);
+    expect(entry(await plan(auth), thisMonth, 'apple-tv-plus')?.state).toBe('subscribe');
+    expect(entry(await plan(auth), thisMonth, 'netflix')?.state).toBe('pause');
+
+    // Going into next month: Apple TV (started this month) is active, Netflix is paused.
+    const kept = new Map(
+      (first?.entries ?? [])
+        .filter((e) => e.state !== 'pause' && e.state !== 'paused')
+        .map((e) => [e.offering.key, e]),
+    );
+    const next = subscriptionsAfter(
+      {
+        preferences: DEFAULT_PREFERENCES,
+        subscriptions: [{ ...netflix, perk: null, alwaysKeep: false }],
+        offerings: [],
+        shows: [],
+        channelNeeds: [],
+        everyMonth: [],
+      },
+      kept,
+    );
+    expect(next).toContainEqual(
+      expect.objectContaining({ providerKey: 'netflix', status: 'paused' }),
+    );
+    expect(next).toContainEqual(
+      expect.objectContaining({
+        providerKey: 'apple-tv-plus',
+        status: 'active',
+        monthlyPriceCents: 1499,
+        real: null,
+      }),
+    );
   });
 
   it('keeps every-month services in every month', async () => {
